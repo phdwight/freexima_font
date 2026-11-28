@@ -20,6 +20,20 @@
     }
     @font-face {
       font-family: 'Freexima';
+      src: url('Freexima-Light.woff') format('woff'),
+           url('Freexima-Light.ttf') format('truetype');
+      font-weight: 300;
+      font-style: normal;
+    }
+    @font-face {
+      font-family: 'Freexima';
+      src: url('Freexima-LightItalic.woff') format('woff'),
+           url('Freexima-LightItalic.ttf') format('truetype');
+      font-weight: 300;
+      font-style: italic;
+    }
+    @font-face {
+      font-family: 'Freexima';
       src: url('Freexima.woff') format('woff'),
            url('Freexima.ttf') format('truetype');
       font-weight: 400;
@@ -64,19 +78,23 @@
     .sample-18 { font-size: 18px; margin: 14px 0; }
     .charset { font-size: 26px; letter-spacing: 0.04em; margin: 20px 0; line-height: 1.6; }
     .thin { font-weight: 200; }
+    .light { font-weight: 300; }
     .bold { font-weight: 700; }
     .italic { font-style: italic; }
   </style>
 </head>
 <body>
   <h1>Freexima</h1>
-  <div class="meta">Thin (250), Thin Italic, Regular (400), Italic, Bold (700), Bold Italic &middot; 1000 UPM &middot; Cap 700 &middot; x-Height 504 &middot; Descender -196</div>
+  <div class="meta">Thin (250), Thin Italic, Light (300), Light Italic, Regular (400), Italic, Bold (700), Bold Italic &middot; 1000 UPM &middot; Cap 700 &middot; x-Height 504 &middot; Descender -196</div>
   <div class="sample-36 thin">The quick brown fox jumps over the lazy dog 1 2 3 4 5 6 7 8 9 0</div>
   <div class="sample-36 thin italic">The quick brown fox jumps over the lazy dog 1 2 3 4 5 6 7 8 9 0</div>
+  <div class="sample-36 light">The quick brown fox jumps over the lazy dog 1 2 3 4 5 6 7 8 9 0</div>
+  <div class="sample-36 light italic">The quick brown fox jumps over the lazy dog 1 2 3 4 5 6 7 8 9 0</div>
   <div class="sample-36">The quick brown fox jumps over the lazy dog 1 2 3 4 5 6 7 8 9 0</div>
   <div class="sample-36 italic">The quick brown fox jumps over the lazy dog 1 2 3 4 5 6 7 8 9 0</div>
   <div class="sample-36 bold">The quick brown fox jumps over the lazy dog 1 2 3 4 5 6 7 8 9 0</div>
   <div class="sample-36 bold italic">The quick brown fox jumps over the lazy dog 1 2 3 4 5 6 7 8 9 0</div>
+  <div class="sample-20 light">The quick brown fox jumps over the lazy dog 1 2 3 4 5 6 7 8 9 0</div>
   <div class="sample-20">The quick brown fox jumps over the lazy dog 1 2 3 4 5 6 7 8 9 0</div>
   <div class="charset">
     ABCDEFGHIJKLMNOPQRSTUVWXYZ<br/>

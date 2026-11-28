@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """
 Freexima Font Compiler
-Generates Freexima-Thin, Freexima-ThinItalic, Freexima-Regular, Freexima-Italic,
-Freexima-Bold, and Freexima-BoldItalic (.ttf, .woff, .svg) with geometric-humanist
-sans-serif proportions derived from the reference specimens.
+Generates Freexima-Thin, Freexima-ThinItalic, Freexima-Light, Freexima-LightItalic,
+Freexima-Regular, Freexima-Italic, Freexima-Bold, and Freexima-BoldItalic (.ttf, .woff, .svg)
+with geometric-humanist sans-serif proportions derived from the reference specimens.
 Zero external dependencies (Python 3 standard library only).
 """
 
@@ -2801,6 +2801,50 @@ STYLES = [
         "svg_file": "Freexima-ThinItalic.svg",
     },
     {
+        "family": "Freexima Light",
+        "subfamily": "Regular",
+        "typo_family": "Freexima",
+        "typo_subfamily": "Light",
+        "full_name": "Freexima Light",
+        "ps_name": "Freexima-Light",
+        "weight_class": 300,
+        "panose_weight": 4,
+        "mac_style": 0x0000,
+        "fs_selection": 0x00C0,
+        "italic_angle": 0.0,
+        "caret_rise": 1,
+        "caret_run": 0,
+        "sw": 64,
+        "sh": 58,
+        "italic_deg": 0.0,
+        "svg_style": "normal",
+        "ttf_files": ("Freexima-Light.ttf",),
+        "woff_file": "Freexima-Light.woff",
+        "svg_file": "Freexima-Light.svg",
+    },
+    {
+        "family": "Freexima Light",
+        "subfamily": "Italic",
+        "typo_family": "Freexima",
+        "typo_subfamily": "Light Italic",
+        "full_name": "Freexima Light Italic",
+        "ps_name": "Freexima-LightItalic",
+        "weight_class": 300,
+        "panose_weight": 4,
+        "mac_style": 0x0002,
+        "fs_selection": 0x0081,
+        "italic_angle": -11.0,
+        "caret_rise": 1000,
+        "caret_run": 194,
+        "sw": 64,
+        "sh": 58,
+        "italic_deg": 11.0,
+        "svg_style": "italic",
+        "ttf_files": ("Freexima-LightItalic.ttf",),
+        "woff_file": "Freexima-LightItalic.woff",
+        "svg_file": "Freexima-LightItalic.svg",
+    },
+    {
         "family": "Freexima",
         "subfamily": "Regular",
         "typo_family": "Freexima",
@@ -2926,9 +2970,9 @@ def build_name(style=None):
     strings = {
         1: fam,
         2: sub,
-        3: f"1.300;FRXM;{ps}",
+        3: f"1.400;FRXM;{ps}",
         4: full,
-        5: "Version 1.300",
+        5: "Version 1.400",
         6: ps,
         9: "Freexima Type Design",
         16: typo_fam,

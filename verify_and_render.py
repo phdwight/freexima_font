@@ -407,43 +407,50 @@ def make_specimen_png(cg_font, out_path):
 
 
 def make_family_png(fonts, out_path):
-    """Render Thin, Thin Italic, Regular, Italic, Bold, and Bold Italic in one sheet."""
-    w, h = 1260, 1140
+    """Render Thin, Light, Regular, Bold, and their Italics in one sheet."""
+    w, h = 1260, 1290
     thin = fonts["Thin"]
     tita = fonts["Thin Italic"]
+    lgt = fonts["Light"]
+    lita = fonts["Light Italic"]
     reg = fonts["Regular"]
     ita = fonts["Italic"]
     bld = fonts["Bold"]
     bita = fonts["Bold Italic"]
     items = [
-        (reg, "Freexima Family — Thin, Thin Italic, Regular, Italic, Bold, Bold Italic", 26, 36, 48, (0.12, 0.12, 0.12)),
+        (reg, "Freexima Family — Thin, Thin Italic, Light, Light Italic, Regular, Italic, Bold, Bold Italic", 25, 36, 48, (0.12, 0.12, 0.12)),
         (thin, "Thin (Weight 250)", 14, 36, 84, (0.4, 0.4, 0.4)),
         (thin, PANGRAM, 28, 36, 118, (0.0, 0.0, 0.0)),
         (tita, "Thin Italic (Weight 250, -11°)", 14, 36, 158, (0.4, 0.4, 0.4)),
         (tita, PANGRAM, 28, 36, 192, (0.0, 0.0, 0.0)),
-        (reg, "Regular (Weight 400)", 14, 36, 240, (0.4, 0.4, 0.4)),
-        (reg, PANGRAM, 28, 36, 274, (0.0, 0.0, 0.0)),
-        (reg, "ABCDEFGHIJKLMNOPQRSTUVWXYZ  abcdefghijklmnopqrstuvwxyz  0123456789", 21, 36, 312, (0.15, 0.15, 0.15)),
-        (ita, "Italic (Weight 400, -11°)", 14, 36, 360, (0.4, 0.4, 0.4)),
-        (ita, PANGRAM, 28, 36, 394, (0.0, 0.0, 0.0)),
-        (ita, "ABCDEFGHIJKLMNOPQRSTUVWXYZ  abcdefghijklmnopqrstuvwxyz  0123456789", 21, 36, 432, (0.15, 0.15, 0.15)),
-        (bld, "Bold (Weight 700)", 14, 36, 480, (0.4, 0.4, 0.4)),
-        (bld, PANGRAM, 28, 36, 514, (0.0, 0.0, 0.0)),
-        (bld, "ABCDEFGHIJKLMNOPQRSTUVWXYZ  abcdefghijklmnopqrstuvwxyz  0123456789", 21, 36, 552, (0.15, 0.15, 0.15)),
-        (bita, "Bold Italic (Weight 700, -11°)", 14, 36, 600, (0.4, 0.4, 0.4)),
-        (bita, PANGRAM, 28, 36, 634, (0.0, 0.0, 0.0)),
-        (bita, "ABCDEFGHIJKLMNOPQRSTUVWXYZ  abcdefghijklmnopqrstuvwxyz  0123456789", 21, 36, 672, (0.15, 0.15, 0.15)),
-        (reg, "ÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖØÙÚÛÜÝÞß  àáâãäåæçèéêëìíîïðñòóôõöøùúûüýþÿ", 21, 36, 734, (0.0, 0.0, 0.0)),
-        (bld, "ÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖØÙÚÛÜÝÞß  àáâãäåæçèéêëìíîïðñòóôõöøùúûüýþÿ", 21, 36, 774, (0.0, 0.0, 0.0)),
-        (bld, "$ € £ ¥ ¢ ¤ ₱ ₹ ₩  “Freexima” ‘Bold’ — – … «» ¡¿ § ¶ © ® ™ №  ¼ ½ ¾  ± × ÷ ≠ ≤ ≥ ∞ √ ∑ ∆ π Ω  ← → ↔", 19, 36, 822, (0.0, 0.0, 0.0)),
-        (bita, "Voix ambiguë d’un cœur qui, au zéphyr, préfère les jattes de kiwis. €199,50", 21, 36, 876, (0.1, 0.1, 0.1)),
-        (thin, "16pt Thin", 16, 36, 940, (0.15, 0.15, 0.15)),
-        (reg, "20pt Regular Quick Fox", 20, 150, 940, (0.0, 0.0, 0.0)),
-        (ita, "20pt Italic Lazy Dog", 20, 445, 940, (0.0, 0.0, 0.0)),
-        (bld, "20pt Bold Fox", 20, 710, 940, (0.0, 0.0, 0.0)),
-        (bita, "22pt Bold Italic 12345", 22, 910, 940, (0.0, 0.0, 0.0)),
-        (reg, "The quick brown fox jumps over the lazy dog 1 2 3 4 5 6 7 8 9 0", 20, 36, 1004, (0.0, 0.0, 0.0)),
-        (reg, "303 glyphs per style (Thin, Thin Italic, Regular, Italic, Bold, Bold Italic) — 1000 UPM | Cap 700 | x-Height 504 | Descender -196", 15, 36, 1076, (0.35, 0.35, 0.35)),
+        (lgt, "Light (Weight 300)", 14, 36, 236, (0.4, 0.4, 0.4)),
+        (lgt, PANGRAM, 28, 36, 270, (0.0, 0.0, 0.0)),
+        (lita, "Light Italic (Weight 300, -11°)", 14, 36, 310, (0.4, 0.4, 0.4)),
+        (lita, PANGRAM, 28, 36, 344, (0.0, 0.0, 0.0)),
+        (reg, "Regular (Weight 400)", 14, 36, 392, (0.4, 0.4, 0.4)),
+        (reg, PANGRAM, 28, 36, 426, (0.0, 0.0, 0.0)),
+        (reg, "ABCDEFGHIJKLMNOPQRSTUVWXYZ  abcdefghijklmnopqrstuvwxyz  0123456789", 21, 36, 464, (0.15, 0.15, 0.15)),
+        (ita, "Italic (Weight 400, -11°)", 14, 36, 512, (0.4, 0.4, 0.4)),
+        (ita, PANGRAM, 28, 36, 546, (0.0, 0.0, 0.0)),
+        (ita, "ABCDEFGHIJKLMNOPQRSTUVWXYZ  abcdefghijklmnopqrstuvwxyz  0123456789", 21, 36, 584, (0.15, 0.15, 0.15)),
+        (bld, "Bold (Weight 700)", 14, 36, 632, (0.4, 0.4, 0.4)),
+        (bld, PANGRAM, 28, 36, 666, (0.0, 0.0, 0.0)),
+        (bld, "ABCDEFGHIJKLMNOPQRSTUVWXYZ  abcdefghijklmnopqrstuvwxyz  0123456789", 21, 36, 704, (0.15, 0.15, 0.15)),
+        (bita, "Bold Italic (Weight 700, -11°)", 14, 36, 752, (0.4, 0.4, 0.4)),
+        (bita, PANGRAM, 28, 36, 786, (0.0, 0.0, 0.0)),
+        (bita, "ABCDEFGHIJKLMNOPQRSTUVWXYZ  abcdefghijklmnopqrstuvwxyz  0123456789", 21, 36, 824, (0.15, 0.15, 0.15)),
+        (reg, "ÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖØÙÚÛÜÝÞß  àáâãäåæçèéêëìíîïðñòóôõöøùúûüýþÿ", 21, 36, 886, (0.0, 0.0, 0.0)),
+        (bld, "ÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖØÙÚÛÜÝÞß  àáâãäåæçèéêëìíîïðñòóôõöøùúûüýþÿ", 21, 36, 926, (0.0, 0.0, 0.0)),
+        (bld, "$ € £ ¥ ¢ ¤ ₱ ₹ ₩  “Freexima” ‘Bold’ — – … «» ¡¿ § ¶ © ® ™ №  ¼ ½ ¾  ± × ÷ ≠ ≤ ≥ ∞ √ ∑ ∆ π Ω  ← → ↔", 19, 36, 974, (0.0, 0.0, 0.0)),
+        (bita, "Voix ambiguë d’un cœur qui, au zéphyr, préfère les jattes de kiwis. €199,50", 21, 36, 1028, (0.1, 0.1, 0.1)),
+        (thin, "16pt Thin", 16, 36, 1092, (0.15, 0.15, 0.15)),
+        (lgt, "20pt Light Quick Fox", 20, 145, 1092, (0.0, 0.0, 0.0)),
+        (reg, "20pt Regular Fox", 20, 390, 1092, (0.0, 0.0, 0.0)),
+        (ita, "20pt Italic Dog", 20, 610, 1092, (0.0, 0.0, 0.0)),
+        (bld, "20pt Bold Fox", 20, 800, 1092, (0.0, 0.0, 0.0)),
+        (bita, "22pt Bold Italic 123", 22, 980, 1092, (0.0, 0.0, 0.0)),
+        (lgt, "The quick brown fox jumps over the lazy dog 1 2 3 4 5 6 7 8 9 0", 20, 36, 1156, (0.0, 0.0, 0.0)),
+        (reg, "303 glyphs per style (Thin, Light, Regular, Bold + Italics) — 1000 UPM | Cap 700 | x-Height 504 | Descender -196", 15, 36, 1226, (0.35, 0.35, 0.35)),
     ]
     rgba = render_multi_font_rgba(w, h, items)
     write_png_rgba(out_path, w, h, rgba)
@@ -468,6 +475,20 @@ def write_specimen_html(out_path):
       src: url('Freexima-ThinItalic.woff') format('woff'),
            url('Freexima-ThinItalic.ttf') format('truetype');
       font-weight: 200;
+      font-style: italic;
+    }}
+    @font-face {{
+      font-family: 'Freexima';
+      src: url('Freexima-Light.woff') format('woff'),
+           url('Freexima-Light.ttf') format('truetype');
+      font-weight: 300;
+      font-style: normal;
+    }}
+    @font-face {{
+      font-family: 'Freexima';
+      src: url('Freexima-LightItalic.woff') format('woff'),
+           url('Freexima-LightItalic.ttf') format('truetype');
+      font-weight: 300;
       font-style: italic;
     }}
     @font-face {{
@@ -516,19 +537,23 @@ def write_specimen_html(out_path):
     .sample-18 {{ font-size: 18px; margin: 14px 0; }}
     .charset {{ font-size: 26px; letter-spacing: 0.04em; margin: 20px 0; line-height: 1.6; }}
     .thin {{ font-weight: 200; }}
+    .light {{ font-weight: 300; }}
     .bold {{ font-weight: 700; }}
     .italic {{ font-style: italic; }}
   </style>
 </head>
 <body>
   <h1>Freexima</h1>
-  <div class="meta">Thin (250), Thin Italic, Regular (400), Italic, Bold (700), Bold Italic &middot; 1000 UPM &middot; Cap 700 &middot; x-Height 504 &middot; Descender -196</div>
+  <div class="meta">Thin (250), Thin Italic, Light (300), Light Italic, Regular (400), Italic, Bold (700), Bold Italic &middot; 1000 UPM &middot; Cap 700 &middot; x-Height 504 &middot; Descender -196</div>
   <div class="sample-36 thin">{PANGRAM}</div>
   <div class="sample-36 thin italic">{PANGRAM}</div>
+  <div class="sample-36 light">{PANGRAM}</div>
+  <div class="sample-36 light italic">{PANGRAM}</div>
   <div class="sample-36">{PANGRAM}</div>
   <div class="sample-36 italic">{PANGRAM}</div>
   <div class="sample-36 bold">{PANGRAM}</div>
   <div class="sample-36 bold italic">{PANGRAM}</div>
+  <div class="sample-20 light">{PANGRAM}</div>
   <div class="sample-20">{PANGRAM}</div>
   <div class="charset">
     ABCDEFGHIJKLMNOPQRSTUVWXYZ<br/>
@@ -605,6 +630,8 @@ def main():
     style_files = [
         ("Thin", os.path.join(BASE_DIR, "Freexima-Thin.ttf")),
         ("Thin Italic", os.path.join(BASE_DIR, "Freexima-ThinItalic.ttf")),
+        ("Light", os.path.join(BASE_DIR, "Freexima-Light.ttf")),
+        ("Light Italic", os.path.join(BASE_DIR, "Freexima-LightItalic.ttf")),
         ("Regular", os.path.join(BASE_DIR, "Freexima-Regular.ttf")),
         ("Italic", os.path.join(BASE_DIR, "Freexima-Italic.ttf")),
         ("Bold", os.path.join(BASE_DIR, "Freexima-Bold.ttf")),
