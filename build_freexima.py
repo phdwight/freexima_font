@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """
 Freexima Font Compiler
-Generates Freexima.ttf, Freexima-Regular.ttf, Freexima.woff, and Freexima.svg
-with geometric-humanist Thin/Light proportions derived from the reference specimen.
+Generates Freexima-Thin, Freexima-ThinItalic, Freexima-Regular, Freexima-Italic,
+Freexima-Bold, and Freexima-BoldItalic (.ttf, .woff, .svg) with geometric-humanist
+sans-serif proportions derived from the reference specimens.
 Zero external dependencies (Python 3 standard library only).
 """
 
@@ -933,7 +934,7 @@ def build_glyphs():
         ))
         return [enforce_winding(pt_clean(hook), is_hole=False), dot]
 
-    add(ord('j'), "j", 255 + int(dW * 0.65), glyph_j())
+    add(ord('j'), "j", 255 + int(dW * 0.9), glyph_j())
 
     # 'k'
     def glyph_k():
@@ -2467,7 +2468,7 @@ def build_glyphs():
         rect_contour(75, 405, 435 + int(dW * 0.7), 405 + SH),
         rect_contour(75, 235, 435 + int(dW * 0.7), 235 + SH),
     ])
-    add(0x3E, "greater", 510 + int(dW * 0.7), [stroke_polyline_open([(85, 505), (425 + int(dW * 0.6), 325), (85, 145)], hw=HSH)])
+    add(0x3E, "greater", 510 + int(dW * 1.35), [stroke_polyline_open([(85, 505), (425 + int(dW * 0.6), 325), (85, 145)], hw=HSH)])
 
     # '?'
     def glyph_question():
@@ -2756,9 +2757,12 @@ def build_cmap(cp_to_gid):
 
 STYLES = [
     {
+        "family": "Freexima Thin",
         "subfamily": "Regular",
-        "full_name": "Freexima",
-        "ps_name": "Freexima-Regular",
+        "typo_family": "Freexima",
+        "typo_subfamily": "Thin",
+        "full_name": "Freexima Thin",
+        "ps_name": "Freexima-Thin",
         "weight_class": 250,
         "panose_weight": 3,
         "mac_style": 0x0000,
@@ -2770,14 +2774,17 @@ STYLES = [
         "sh": 37,
         "italic_deg": 0.0,
         "svg_style": "normal",
-        "ttf_files": ("Freexima.ttf", "Freexima-Regular.ttf"),
-        "woff_file": "Freexima.woff",
-        "svg_file": "Freexima.svg",
+        "ttf_files": ("Freexima-Thin.ttf",),
+        "woff_file": "Freexima-Thin.woff",
+        "svg_file": "Freexima-Thin.svg",
     },
     {
+        "family": "Freexima Thin",
         "subfamily": "Italic",
-        "full_name": "Freexima Italic",
-        "ps_name": "Freexima-Italic",
+        "typo_family": "Freexima",
+        "typo_subfamily": "Thin Italic",
+        "full_name": "Freexima Thin Italic",
+        "ps_name": "Freexima-ThinItalic",
         "weight_class": 250,
         "panose_weight": 3,
         "mac_style": 0x0002,
@@ -2789,12 +2796,59 @@ STYLES = [
         "sh": 37,
         "italic_deg": 11.0,
         "svg_style": "italic",
+        "ttf_files": ("Freexima-ThinItalic.ttf",),
+        "woff_file": "Freexima-ThinItalic.woff",
+        "svg_file": "Freexima-ThinItalic.svg",
+    },
+    {
+        "family": "Freexima",
+        "subfamily": "Regular",
+        "typo_family": "Freexima",
+        "typo_subfamily": "Regular",
+        "full_name": "Freexima",
+        "ps_name": "Freexima-Regular",
+        "weight_class": 400,
+        "panose_weight": 5,
+        "mac_style": 0x0000,
+        "fs_selection": 0x00C0,
+        "italic_angle": 0.0,
+        "caret_rise": 1,
+        "caret_run": 0,
+        "sw": 88,
+        "sh": 78,
+        "italic_deg": 0.0,
+        "svg_style": "normal",
+        "ttf_files": ("Freexima.ttf", "Freexima-Regular.ttf"),
+        "woff_file": "Freexima.woff",
+        "svg_file": "Freexima.svg",
+    },
+    {
+        "family": "Freexima",
+        "subfamily": "Italic",
+        "typo_family": "Freexima",
+        "typo_subfamily": "Italic",
+        "full_name": "Freexima Italic",
+        "ps_name": "Freexima-Italic",
+        "weight_class": 400,
+        "panose_weight": 5,
+        "mac_style": 0x0002,
+        "fs_selection": 0x0081,
+        "italic_angle": -11.0,
+        "caret_rise": 1000,
+        "caret_run": 194,
+        "sw": 88,
+        "sh": 78,
+        "italic_deg": 11.0,
+        "svg_style": "italic",
         "ttf_files": ("Freexima-Italic.ttf",),
         "woff_file": "Freexima-Italic.woff",
         "svg_file": "Freexima-Italic.svg",
     },
     {
+        "family": "Freexima",
         "subfamily": "Bold",
+        "typo_family": "Freexima",
+        "typo_subfamily": "Bold",
         "full_name": "Freexima Bold",
         "ps_name": "Freexima-Bold",
         "weight_class": 700,
@@ -2804,8 +2858,8 @@ STYLES = [
         "italic_angle": 0.0,
         "caret_rise": 1,
         "caret_run": 0,
-        "sw": 86,
-        "sh": 76,
+        "sw": 132,
+        "sh": 114,
         "italic_deg": 0.0,
         "svg_style": "normal",
         "ttf_files": ("Freexima-Bold.ttf",),
@@ -2813,7 +2867,10 @@ STYLES = [
         "svg_file": "Freexima-Bold.svg",
     },
     {
+        "family": "Freexima",
         "subfamily": "Bold Italic",
+        "typo_family": "Freexima",
+        "typo_subfamily": "Bold Italic",
         "full_name": "Freexima Bold Italic",
         "ps_name": "Freexima-BoldItalic",
         "weight_class": 700,
@@ -2823,8 +2880,8 @@ STYLES = [
         "italic_angle": -11.0,
         "caret_rise": 1000,
         "caret_run": 194,
-        "sw": 86,
-        "sh": 76,
+        "sw": 132,
+        "sh": 114,
         "italic_deg": 11.0,
         "svg_style": "italic",
         "ttf_files": ("Freexima-BoldItalic.ttf",),
@@ -2860,19 +2917,22 @@ def build_name(style=None):
     """Build OpenType 'name' table."""
     if style is None:
         style = STYLES[0]
+    fam = style["family"]
     sub = style["subfamily"]
+    typo_fam = style["typo_family"]
+    typo_sub = style["typo_subfamily"]
     ps = style["ps_name"]
     full = style["full_name"]
     strings = {
-        1: "Freexima",
+        1: fam,
         2: sub,
-        3: f"1.200;FRXM;{ps}",
+        3: f"1.300;FRXM;{ps}",
         4: full,
-        5: "Version 1.200",
+        5: "Version 1.300",
         6: ps,
         9: "Freexima Type Design",
-        16: "Freexima",
-        17: sub,
+        16: typo_fam,
+        17: typo_sub,
     }
     records = []
     str_blob = bytearray()
@@ -3289,7 +3349,7 @@ def main():
             f.write(svg_text)
         print(f"Wrote {svg_path} ({len(svg_text)} bytes)")
 
-        print(f"Compiled {style['subfamily']} ({len(glyphs)} glyphs).")
+        print(f"Compiled {style['typo_subfamily']} ({len(glyphs)} glyphs).")
     set_stroke_metrics(40, 37)
 
 

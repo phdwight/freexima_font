@@ -130,6 +130,8 @@ cf.CFStringCreateWithCString.argtypes = [ctypes.c_void_p, ctypes.c_char_p, ctype
 cf.CFStringCreateWithCString.restype = ctypes.c_void_p
 cf.CFStringGetCString.argtypes = [ctypes.c_void_p, ctypes.c_char_p, ctypes.c_long, ctypes.c_uint32]
 cf.CFStringGetCString.restype = ctypes.c_bool
+cf.CFURLCreateFromFileSystemRepresentation.argtypes = [ctypes.c_void_p, ctypes.c_char_p, ctypes.c_long, ctypes.c_bool]
+cf.CFURLCreateFromFileSystemRepresentation.restype = ctypes.c_void_p
 cf.CFDictionaryCreate.argtypes = [
     ctypes.c_void_p, ctypes.POINTER(ctypes.c_void_p), ctypes.POINTER(ctypes.c_void_p),
     ctypes.c_long, ctypes.c_void_p, ctypes.c_void_p
@@ -167,10 +169,18 @@ cg.CGFontRelease.argtypes = [ctypes.c_void_p]
 
 ct.CTFontCreateWithGraphicsFont.argtypes = [ctypes.c_void_p, ctypes.c_double, ctypes.c_void_p, ctypes.c_void_p]
 ct.CTFontCreateWithGraphicsFont.restype = ctypes.c_void_p
+ct.CTFontCreateWithName.argtypes = [ctypes.c_void_p, ctypes.c_double, ctypes.c_void_p]
+ct.CTFontCreateWithName.restype = ctypes.c_void_p
 ct.CTFontCopyPostScriptName.argtypes = [ctypes.c_void_p]
 ct.CTFontCopyPostScriptName.restype = ctypes.c_void_p
+ct.CTFontCopyFullName.argtypes = [ctypes.c_void_p]
+ct.CTFontCopyFullName.restype = ctypes.c_void_p
 ct.CTFontCopyFamilyName.argtypes = [ctypes.c_void_p]
 ct.CTFontCopyFamilyName.restype = ctypes.c_void_p
+ct.CTFontManagerRegisterFontsForURL.argtypes = [ctypes.c_void_p, ctypes.c_uint32, ctypes.c_void_p]
+ct.CTFontManagerRegisterFontsForURL.restype = ctypes.c_bool
+ct.CTFontManagerUnregisterFontsForURL.argtypes = [ctypes.c_void_p, ctypes.c_uint32, ctypes.c_void_p]
+ct.CTFontManagerUnregisterFontsForURL.restype = ctypes.c_bool
 ct.CTFontGetAscent.argtypes = [ctypes.c_void_p]
 ct.CTFontGetAscent.restype = ctypes.c_double
 ct.CTFontGetDescent.argtypes = [ctypes.c_void_p]
@@ -375,7 +385,7 @@ def make_comparison_png(ref_w, ref_h, ref_rgba, new_rgba, out_path):
 def make_specimen_png(cg_font, out_path):
     w, h = 1220, 940
     items = [
-        ("Freexima — Geometric-Humanist Thin Sans (Extended Latin & Symbols)", 26, 36, 48, (0.12, 0.12, 0.12)),
+        ("Freexima — Geometric-Humanist Sans (Extended Latin & Symbols)", 26, 36, 48, (0.12, 0.12, 0.12)),
         ("ABCDEFGHIJKLMNOPQRSTUVWXYZ", 32, 36, 108, (0.0, 0.0, 0.0)),
         ("abcdefghijklmnopqrstuvwxyz", 32, 36, 158, (0.0, 0.0, 0.0)),
         ("0123456789  !@#$%&*()-+=[]{}<>?/:;.,", 30, 36, 212, (0.0, 0.0, 0.0)),
@@ -383,13 +393,13 @@ def make_specimen_png(cg_font, out_path):
         ("ÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖØÙÚÛÜÝÞß", 28, 36, 344, (0.0, 0.0, 0.0)),
         ("àáâãäåæçèéêëìíîïðñòóôõöøùúûüýþÿ", 28, 36, 396, (0.0, 0.0, 0.0)),
         ("ĀĂĄĆČĎĐĒĘĚĞĪİıŁŃŇŌŒŔŘŚŞŠŤŪŮŸŹŻŽƒ  ﬁ ﬂ  ˆˇ˘˙˚˛˜˝", 25, 36, 452, (0.0, 0.0, 0.0)),
-        ("$ € £ ¥ ¢ ¤ ₱ ₹ ₩   “Freexima” ‘Thin’ — – … «» ‹› ¡¿ § ¶ © ® ™ № † ‡ • ‰", 24, 36, 510, (0.0, 0.0, 0.0)),
+        ("$ € £ ¥ ¢ ¤ ₱ ₹ ₩   “Freexima” ‘Regular’ — – … «» ‹› ¡¿ § ¶ © ® ™ № † ‡ • ‰", 24, 36, 510, (0.0, 0.0, 0.0)),
         ("¹ ² ³ ª º   ¼ ½ ¾   ± × ÷ − ≠ ≤ ≥ ≈ ∞ √ ∑ ∏ ∆ π Ω   ← ↑ → ↓ ↔ ↗ ↘", 25, 36, 570, (0.0, 0.0, 0.0)),
         ("Voix ambiguë d’un cœur qui, au zéphyr, préfère les jattes de kiwis.", 22, 36, 636, (0.1, 0.1, 0.1)),
         ("El veloz murciélago hindú comía feliz cardillo y kiwi. ¡Qué alegría!", 22, 36, 682, (0.1, 0.1, 0.1)),
         ("Zwölf Boxkämpfer jagen Viktor quer über den großen Sylter Deich — €199,50.", 22, 36, 728, (0.1, 0.1, 0.1)),
         ("Pchnąć w tę łódź jeża lub ośm skrzyń fig · Příliš žluťoučký kůň úpěl.", 22, 36, 774, (0.1, 0.1, 0.1)),
-        ("1000 UPM | Cap 700 | x-Height 504 | Descender -196 | Stem 40 | Weight 250", 18, 36, 836, (0.35, 0.35, 0.35)),
+        ("1000 UPM | Cap 700 | x-Height 504 | Descender -196 | Stem 88 | Weight 400", 18, 36, 836, (0.35, 0.35, 0.35)),
         ("The quick brown fox jumps over the lazy dog 1234567890", 16, 36, 886, (0.1, 0.1, 0.1)),
     ]
     rgba = render_lines_rgba(cg_font, w, h, items)
@@ -397,35 +407,43 @@ def make_specimen_png(cg_font, out_path):
 
 
 def make_family_png(fonts, out_path):
-    """Render Regular, Italic, Bold, and Bold Italic side-by-side in one sheet."""
-    w, h = 1220, 880
+    """Render Thin, Thin Italic, Regular, Italic, Bold, and Bold Italic in one sheet."""
+    w, h = 1260, 1140
+    thin = fonts["Thin"]
+    tita = fonts["Thin Italic"]
     reg = fonts["Regular"]
     ita = fonts["Italic"]
     bld = fonts["Bold"]
     bita = fonts["Bold Italic"]
     items = [
-        (reg, "Freexima Family — Regular, Italic, Bold, Bold Italic", 26, 36, 48, (0.12, 0.12, 0.12)),
-        (reg, "Regular (Weight 250)", 14, 36, 86, (0.4, 0.4, 0.4)),
-        (reg, PANGRAM, 30, 36, 124, (0.0, 0.0, 0.0)),
-        (reg, "ABCDEFGHIJKLMNOPQRSTUVWXYZ  abcdefghijklmnopqrstuvwxyz  0123456789", 22, 36, 164, (0.15, 0.15, 0.15)),
-        (ita, "Italic (Weight 250, -11°)", 14, 36, 214, (0.4, 0.4, 0.4)),
-        (ita, PANGRAM, 30, 36, 252, (0.0, 0.0, 0.0)),
-        (ita, "ABCDEFGHIJKLMNOPQRSTUVWXYZ  abcdefghijklmnopqrstuvwxyz  0123456789", 22, 36, 292, (0.15, 0.15, 0.15)),
-        (bld, "Bold (Weight 700)", 14, 36, 342, (0.4, 0.4, 0.4)),
-        (bld, PANGRAM, 30, 36, 380, (0.0, 0.0, 0.0)),
-        (bld, "ABCDEFGHIJKLMNOPQRSTUVWXYZ  abcdefghijklmnopqrstuvwxyz  0123456789", 22, 36, 420, (0.15, 0.15, 0.15)),
-        (bita, "Bold Italic (Weight 700, -11°)", 14, 36, 470, (0.4, 0.4, 0.4)),
-        (bita, PANGRAM, 30, 36, 508, (0.0, 0.0, 0.0)),
-        (bita, "ABCDEFGHIJKLMNOPQRSTUVWXYZ  abcdefghijklmnopqrstuvwxyz  0123456789", 22, 36, 548, (0.15, 0.15, 0.15)),
-        (bld, "ÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖØÙÚÛÜÝÞß  àáâãäåæçèéêëìíîïðñòóôõöøùúûüýþÿ", 22, 36, 610, (0.0, 0.0, 0.0)),
-        (bld, "$ € £ ¥ ¢ ¤ ₱ ₹ ₩  “Freexima” ‘Bold’ — – … «» ¡¿ § ¶ © ® ™ №  ¼ ½ ¾  ± × ÷ ≠ ≤ ≥ ∞ √ ∑ ∆ π Ω  ← → ↔", 20, 36, 654, (0.0, 0.0, 0.0)),
-        (bita, "Voix ambiguë d’un cœur qui, au zéphyr, préfère les jattes de kiwis. €199,50", 22, 36, 704, (0.1, 0.1, 0.1)),
-        (reg, "Size scale: 12pt", 12, 36, 754, (0.2, 0.2, 0.2)),
-        (reg, "16pt The quick brown fox", 16, 160, 754, (0.1, 0.1, 0.1)),
-        (bld, "20pt Bold Fox", 20, 380, 754, (0.0, 0.0, 0.0)),
-        (ita, "20pt Italic Dog", 20, 560, 754, (0.0, 0.0, 0.0)),
-        (bita, "24pt Bold Italic 12345", 24, 740, 754, (0.0, 0.0, 0.0)),
-        (reg, "303 glyphs per style (Regular, Italic, Bold, Bold Italic) — 1000 UPM | Cap 700 | x-Height 504 | Descender -196", 16, 36, 822, (0.35, 0.35, 0.35)),
+        (reg, "Freexima Family — Thin, Thin Italic, Regular, Italic, Bold, Bold Italic", 26, 36, 48, (0.12, 0.12, 0.12)),
+        (thin, "Thin (Weight 250)", 14, 36, 84, (0.4, 0.4, 0.4)),
+        (thin, PANGRAM, 28, 36, 118, (0.0, 0.0, 0.0)),
+        (tita, "Thin Italic (Weight 250, -11°)", 14, 36, 158, (0.4, 0.4, 0.4)),
+        (tita, PANGRAM, 28, 36, 192, (0.0, 0.0, 0.0)),
+        (reg, "Regular (Weight 400)", 14, 36, 240, (0.4, 0.4, 0.4)),
+        (reg, PANGRAM, 28, 36, 274, (0.0, 0.0, 0.0)),
+        (reg, "ABCDEFGHIJKLMNOPQRSTUVWXYZ  abcdefghijklmnopqrstuvwxyz  0123456789", 21, 36, 312, (0.15, 0.15, 0.15)),
+        (ita, "Italic (Weight 400, -11°)", 14, 36, 360, (0.4, 0.4, 0.4)),
+        (ita, PANGRAM, 28, 36, 394, (0.0, 0.0, 0.0)),
+        (ita, "ABCDEFGHIJKLMNOPQRSTUVWXYZ  abcdefghijklmnopqrstuvwxyz  0123456789", 21, 36, 432, (0.15, 0.15, 0.15)),
+        (bld, "Bold (Weight 700)", 14, 36, 480, (0.4, 0.4, 0.4)),
+        (bld, PANGRAM, 28, 36, 514, (0.0, 0.0, 0.0)),
+        (bld, "ABCDEFGHIJKLMNOPQRSTUVWXYZ  abcdefghijklmnopqrstuvwxyz  0123456789", 21, 36, 552, (0.15, 0.15, 0.15)),
+        (bita, "Bold Italic (Weight 700, -11°)", 14, 36, 600, (0.4, 0.4, 0.4)),
+        (bita, PANGRAM, 28, 36, 634, (0.0, 0.0, 0.0)),
+        (bita, "ABCDEFGHIJKLMNOPQRSTUVWXYZ  abcdefghijklmnopqrstuvwxyz  0123456789", 21, 36, 672, (0.15, 0.15, 0.15)),
+        (reg, "ÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖØÙÚÛÜÝÞß  àáâãäåæçèéêëìíîïðñòóôõöøùúûüýþÿ", 21, 36, 734, (0.0, 0.0, 0.0)),
+        (bld, "ÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖØÙÚÛÜÝÞß  àáâãäåæçèéêëìíîïðñòóôõöøùúûüýþÿ", 21, 36, 774, (0.0, 0.0, 0.0)),
+        (bld, "$ € £ ¥ ¢ ¤ ₱ ₹ ₩  “Freexima” ‘Bold’ — – … «» ¡¿ § ¶ © ® ™ №  ¼ ½ ¾  ± × ÷ ≠ ≤ ≥ ∞ √ ∑ ∆ π Ω  ← → ↔", 19, 36, 822, (0.0, 0.0, 0.0)),
+        (bita, "Voix ambiguë d’un cœur qui, au zéphyr, préfère les jattes de kiwis. €199,50", 21, 36, 876, (0.1, 0.1, 0.1)),
+        (thin, "16pt Thin", 16, 36, 940, (0.15, 0.15, 0.15)),
+        (reg, "20pt Regular Quick Fox", 20, 150, 940, (0.0, 0.0, 0.0)),
+        (ita, "20pt Italic Lazy Dog", 20, 445, 940, (0.0, 0.0, 0.0)),
+        (bld, "20pt Bold Fox", 20, 710, 940, (0.0, 0.0, 0.0)),
+        (bita, "22pt Bold Italic 12345", 22, 910, 940, (0.0, 0.0, 0.0)),
+        (reg, "The quick brown fox jumps over the lazy dog 1 2 3 4 5 6 7 8 9 0", 20, 36, 1004, (0.0, 0.0, 0.0)),
+        (reg, "303 glyphs per style (Thin, Thin Italic, Regular, Italic, Bold, Bold Italic) — 1000 UPM | Cap 700 | x-Height 504 | Descender -196", 15, 36, 1076, (0.35, 0.35, 0.35)),
     ]
     rgba = render_multi_font_rgba(w, h, items)
     write_png_rgba(out_path, w, h, rgba)
@@ -440,16 +458,30 @@ def write_specimen_html(out_path):
   <style>
     @font-face {{
       font-family: 'Freexima';
+      src: url('Freexima-Thin.woff') format('woff'),
+           url('Freexima-Thin.ttf') format('truetype');
+      font-weight: 200;
+      font-style: normal;
+    }}
+    @font-face {{
+      font-family: 'Freexima';
+      src: url('Freexima-ThinItalic.woff') format('woff'),
+           url('Freexima-ThinItalic.ttf') format('truetype');
+      font-weight: 200;
+      font-style: italic;
+    }}
+    @font-face {{
+      font-family: 'Freexima';
       src: url('Freexima.woff') format('woff'),
            url('Freexima.ttf') format('truetype');
-      font-weight: 250;
+      font-weight: 400;
       font-style: normal;
     }}
     @font-face {{
       font-family: 'Freexima';
       src: url('Freexima-Italic.woff') format('woff'),
            url('Freexima-Italic.ttf') format('truetype');
-      font-weight: 250;
+      font-weight: 400;
       font-style: italic;
     }}
     @font-face {{
@@ -468,7 +500,7 @@ def write_specimen_html(out_path):
     }}
     body {{
       font-family: 'Freexima', sans-serif;
-      font-weight: 250;
+      font-weight: 400;
       background: #ffffff;
       color: #111111;
       margin: 48px auto;
@@ -478,33 +510,39 @@ def write_specimen_html(out_path):
     }}
     h1 {{ font-weight: 700; font-size: 48px; margin-bottom: 8px; }}
     .meta {{ font-size: 16px; color: #666; margin-bottom: 36px; }}
-    .sample-36 {{ font-size: 36px; margin: 20px 0; white-space: nowrap; }}
+    .sample-36 {{ font-size: 36px; margin: 18px 0; white-space: nowrap; }}
     .sample-24 {{ font-size: 24px; margin: 14px 0; }}
+    .sample-20 {{ font-size: 20px; margin: 14px 0; }}
     .sample-18 {{ font-size: 18px; margin: 14px 0; }}
     .charset {{ font-size: 26px; letter-spacing: 0.04em; margin: 20px 0; line-height: 1.6; }}
+    .thin {{ font-weight: 200; }}
     .bold {{ font-weight: 700; }}
     .italic {{ font-style: italic; }}
   </style>
 </head>
 <body>
   <h1>Freexima</h1>
-  <div class="meta">Regular (250), Italic, Bold (700), Bold Italic &middot; 1000 UPM &middot; Cap 700 &middot; x-Height 504 &middot; Descender -196</div>
+  <div class="meta">Thin (250), Thin Italic, Regular (400), Italic, Bold (700), Bold Italic &middot; 1000 UPM &middot; Cap 700 &middot; x-Height 504 &middot; Descender -196</div>
+  <div class="sample-36 thin">{PANGRAM}</div>
+  <div class="sample-36 thin italic">{PANGRAM}</div>
   <div class="sample-36">{PANGRAM}</div>
   <div class="sample-36 italic">{PANGRAM}</div>
   <div class="sample-36 bold">{PANGRAM}</div>
   <div class="sample-36 bold italic">{PANGRAM}</div>
+  <div class="sample-20">{PANGRAM}</div>
   <div class="charset">
     ABCDEFGHIJKLMNOPQRSTUVWXYZ<br/>
     abcdefghijklmnopqrstuvwxyz<br/>
     0123456789 !&quot;#$%&amp;&apos;()*+,-./:;&lt;=&gt;?@[\]^_`{{|}}~<br/>
     ÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖØÙÚÛÜÝÞß àáâãäåæçèéêëìíîïðñòóôõöøùúûüýþÿ<br/>
     ĀĂĄĆČĎĐĒĘĚĞĪİıŁŃŇŌŒŔŘŚŞŠŤŪŮŸŹŻŽƒ ﬁﬂ<br/>
-    $€£¥¢¤₱₹₩ &ldquo;Freexima&rdquo; &lsquo;Thin&rsquo; &mdash; &ndash; &hellip; &laquo;&raquo; &lsaquo;&rsaquo; &iexcl;&iquest; &sect; &para; &copy; &reg; &trade; № &dagger; &ddagger; &bull; &permil;<br/>
+    $€£¥¢¤₱₹₩ &ldquo;Freexima&rdquo; &lsquo;Regular&rsquo; &mdash; &ndash; &hellip; &laquo;&raquo; &lsaquo;&rsaquo; &iexcl;&iquest; &sect; &para; &copy; &reg; &trade; № &dagger; &ddagger; &bull; &permil;<br/>
     ¹²³ªº ¼½¾ ±×÷−≠≤≥≈∞√∑∏∆πΩ ←↑→↓↔↗↘
   </div>
+  <div class="sample-24 thin">Thin size accent test: Voix ambiguë d’un cœur qui, au zéphyr, préfère les jattes de kiwis.</div>
   <div class="sample-24">Voix ambiguë d’un cœur qui, au zéphyr, préfère les jattes de kiwis.</div>
   <div class="sample-24 bold italic">Zwölf Boxkämpfer jagen Viktor quer über den großen Sylter Deich — €199,50.</div>
-  <div class="sample-18">Regular body text with <strong>inline bold emphasis</strong>, <em>italic emphasis</em>, and <strong><em>bold italic emphasis</em></strong>.</div>
+  <div class="sample-18">Regular body text with <span class="thin">light thin aside</span>, <strong>inline bold emphasis</strong>, <em>italic emphasis</em>, and <strong><em>bold italic emphasis</em></strong>.</div>
 </body>
 </html>
 """
@@ -514,6 +552,7 @@ def write_specimen_html(out_path):
 
 def verify_all_codepoints(ct_font, label):
     import build_freexima as bf
+    bf.set_stroke_metrics(40, 37)
     glyphs = bf.build_glyphs()
     cps = sorted(cp for cp in glyphs if cp != 0)
     arr_chars = (ctypes.c_uint16 * len(cps))(*cps)
@@ -527,6 +566,33 @@ def verify_all_codepoints(ct_font, label):
     assert not missing, f"[{label}] Missing glyphs in CoreText cmap: {missing}"
 
 
+def verify_family_resolution(style_files):
+    urls = []
+    for _, path in style_files:
+        b = path.encode("utf-8")
+        url = cf.CFURLCreateFromFileSystemRepresentation(None, b, len(b), False)
+        assert url, f"CFURLCreateFromFileSystemRepresentation failed for {path}"
+        ct.CTFontManagerRegisterFontsForURL(url, 1, None)
+        urls.append(url)
+    try:
+        q_cf = cf.CFStringCreateWithCString(None, b"Freexima", kCFStringEncodingUTF8)
+        f = ct.CTFontCreateWithName(q_cf, 20.0, None)
+        ps_cf = ct.CTFontCopyPostScriptName(f)
+        fn_cf = ct.CTFontCopyFullName(f)
+        ps = cfstr_to_py(ps_cf)
+        fn = cfstr_to_py(fn_cf)
+        print(f"In-process CTFontCreateWithName('Freexima') -> ps={ps!r}, full={fn!r}")
+        assert ps == "Freexima-Regular", f"Expected 'Freexima-Regular', got {ps!r}"
+        cf.CFRelease(fn_cf)
+        cf.CFRelease(ps_cf)
+        cf.CFRelease(f)
+        cf.CFRelease(q_cf)
+    finally:
+        for url in urls:
+            ct.CTFontManagerUnregisterFontsForURL(url, 1, None)
+            cf.CFRelease(url)
+
+
 def load_cg_font(path):
     provider = cg.CGDataProviderCreateWithFilename(path.encode("utf-8"))
     assert provider, f"CGDataProviderCreateWithFilename failed for {path}"
@@ -537,6 +603,8 @@ def load_cg_font(path):
 
 def main():
     style_files = [
+        ("Thin", os.path.join(BASE_DIR, "Freexima-Thin.ttf")),
+        ("Thin Italic", os.path.join(BASE_DIR, "Freexima-ThinItalic.ttf")),
         ("Regular", os.path.join(BASE_DIR, "Freexima-Regular.ttf")),
         ("Italic", os.path.join(BASE_DIR, "Freexima-Italic.ttf")),
         ("Bold", os.path.join(BASE_DIR, "Freexima-Bold.ttf")),
@@ -565,7 +633,7 @@ def main():
         cf.CFRelease(fam_cf)
         cf.CFRelease(ct_font_36)
 
-    cg_font = loaded["Regular"]
+    verify_family_resolution(style_files)
 
     has_ref = bool(REF_PNG and os.path.exists(REF_PNG))
     if has_ref:
@@ -573,16 +641,17 @@ def main():
     else:
         ref_w, ref_h = 1024, 54
 
-    new_rgba = render_lines_rgba(cg_font, ref_w, ref_h, [(PANGRAM, 36.0, 12.0, 39.0, (0.0, 0.0, 0.0))])
+    thin_rgba = render_lines_rgba(loaded["Thin"], ref_w, ref_h, [(PANGRAM, 36.0, 12.0, 39.0, (0.0, 0.0, 0.0))])
+    reg_rgba = render_lines_rgba(loaded["Regular"], ref_w, ref_h, [(PANGRAM, 33.4, 14.0, 38.0, (0.0, 0.0, 0.0))])
     pangram_path = os.path.join(BASE_DIR, "freexima_pangram.png")
-    write_png_rgba(pangram_path, ref_w, ref_h, new_rgba)
+    write_png_rgba(pangram_path, ref_w, ref_h, reg_rgba)
 
     if has_ref:
         comp_path = os.path.join(BASE_DIR, "freexima_comparison.png")
-        make_comparison_png(ref_w, ref_h, ref_rgba, new_rgba, comp_path)
+        make_comparison_png(ref_w, ref_h, ref_rgba, thin_rgba, comp_path)
 
     spec_path = os.path.join(BASE_DIR, "freexima_specimen.png")
-    make_specimen_png(cg_font, spec_path)
+    make_specimen_png(loaded["Regular"], spec_path)
 
     fam_path = os.path.join(BASE_DIR, "freexima_family.png")
     make_family_png(loaded, fam_path)
@@ -593,8 +662,8 @@ def main():
     if has_ref:
         ref_m = measure_image(ref_w, ref_h, ref_rgba)
         print("Reference metrics:", ref_m)
-    new_m = measure_image(ref_w, ref_h, new_rgba)
-    print("Freexima  metrics:", new_m)
+    print("Freexima Thin metrics:   ", measure_image(ref_w, ref_h, thin_rgba))
+    print("Freexima Regular metrics:", measure_image(ref_w, ref_h, reg_rgba))
 
     for prov, cgf in providers:
         cg.CGFontRelease(cgf)

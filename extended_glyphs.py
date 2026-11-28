@@ -477,7 +477,7 @@ def add_extended_glyphs(glyphs, bf=None):
         return [list(c) for c in l_cs] + [slash]
 
     add(0x0141, "Lslash", 495 + int(dW * 0.7), glyph_Lslash())
-    add(0x0142, "lslash", 210 + int(dW * 0.65), translate_contours(glyph_lslash(), 9, 0))
+    add(0x0142, "lslash", 210 + int(dW * 0.95), translate_contours(glyph_lslash(), 9 + int(dW * 0.1), 0))
 
     # 0x0111 dcroat (đ)
     def glyph_dcroat():
@@ -770,12 +770,12 @@ def add_extended_glyphs(glyphs, bf=None):
     def glyph_registered():
         cx = 385 + int(dW * 0.45)
         cy = 350
-        ring_st = 33 + int(dW * 0.55)
+        ring_st = 33 + int(dW * 0.48)
         r_out = 335 + int(dW * 0.4)
         r_in = r_out - ring_st
         ring_out = bf.ellipse_contour(cx, cy, r_out, r_out, is_hole=False)
         ring_in = bf.ellipse_contour(cx, cy, r_in, r_in, is_hole=True)
-        st = 30 + int(dW * 0.48)
+        st = 30 + int(dW * 0.32)
         x0 = cx - 97 - int(dW * 0.2)
         sx1 = x0 + st
         bar_y = 352 - int(dH * 0.25)
@@ -882,7 +882,7 @@ def add_extended_glyphs(glyphs, bf=None):
         bowl.append((285 + dx * 0.6, 320, True))
         return [st1, st2, top_b, bf.enforce_winding(bf.pt_clean(bowl), is_hole=False)]
 
-    add(0x00B6, "paragraph", 510 + int(dW * 0.9), glyph_pilcrow())
+    add(0x00B6, "paragraph", 510 + int(dW * 1.05), glyph_pilcrow())
 
     # · (0x00B7) periodcentered
     add(0x00B7, "periodcentered", 220 + int(dW * 0.65), [bf.rect_contour(88, 250, 88 + dot_w, 250 + dot_h)])
@@ -1058,7 +1058,7 @@ def add_extended_glyphs(glyphs, bf=None):
         bar = bf.rect_contour(o_cx - 98 - int(dW * 0.25), 255, o_cx + 98 + int(dW * 0.25), 255 + int(32 + dH * 0.65))
         return [list(c) for c in n_cs] + [o_out, o_in, bar]
 
-    add(0x2116, "uni2116", 865 + int(dW * 1.55), glyph_numero())
+    add(0x2116, "uni2116", 865 + int(dW * 1.95), glyph_numero())
 
     # --------------------------------------------------------------------------
     # Math Operators, Greek Constants & Arrows
@@ -1104,7 +1104,7 @@ def add_extended_glyphs(glyphs, bf=None):
         bf.stroke_polyline_open([(425 + int(dW * 0.6), 555), (85, 385), (425 + int(dW * 0.6), 215)], hw=HSH),
         bf.rect_contour(85, 105, 425 + int(dW * 0.6), 105 + SH),
     ])
-    add(0x2265, "greaterequal", 510 + int(dW * 0.7), [
+    add(0x2265, "greaterequal", 510 + int(dW * 1.35), [
         bf.stroke_polyline_open([(85, 555), (425 + int(dW * 0.6), 385), (85, 215)], hw=HSH),
         bf.rect_contour(85, 105, 425 + int(dW * 0.6), 105 + SH),
     ])
@@ -1166,7 +1166,7 @@ def add_extended_glyphs(glyphs, bf=None):
         f2 = bf.rect_contour(480 + dx * 0.7, 0, 696 + dx, SH)
         return [arc, f1, f2]
 
-    add(0x03A9, "Omega", 748 + int(dW * 0.85), glyph_omega())
+    add(0x03A9, "Omega", 748 + int(dW * 1.15), translate_contours(glyph_omega(), int(dW * 0.15), 0))
 
     # Arrows
     hw_ar = HSH * 0.95
@@ -1178,7 +1178,7 @@ def add_extended_glyphs(glyphs, bf=None):
         return [shaft, head]
 
     def arrow_left():
-        return scale_contours(arrow_right(), -1, 1, 410 + ar_dx * 0.5, 330)
+        return scale_contours(arrow_right(), -1, 1, 410 + int(dW * 0.52), 330)
 
     def arrow_up():
         cx_u = 280 + int(dW * 0.35)
@@ -1203,11 +1203,11 @@ def add_extended_glyphs(glyphs, bf=None):
     def arrow_se():
         return scale_contours(arrow_ne(), 1, -1, 355 + ar_dx * 0.5, 355 + ar_dx * 0.5)
 
-    add(0x2190, "arrowleft", 820 + ar_dx, arrow_left())
+    add(0x2190, "arrowleft", 820 + int(dW * 1.05), arrow_left())
     add(0x2191, "arrowup", 560 + int(dW * 0.7), arrow_up())
-    add(0x2192, "arrowright", 820 + ar_dx, arrow_right())
+    add(0x2192, "arrowright", 820 + int(dW * 1.05), arrow_right())
     add(0x2193, "arrowdown", 560 + int(dW * 0.7), arrow_down())
-    add(0x2194, "arrowboth", 860 + ar_dx, arrow_leftright())
+    add(0x2194, "arrowboth", 860 + int(dW * 1.15), translate_contours(arrow_leftright(), int(dW * 0.15), 0))
     add(0x2197, "uni2197", 710 + ar_dx, arrow_ne())
     add(0x2198, "uni2198", 710 + ar_dx, arrow_se())
 

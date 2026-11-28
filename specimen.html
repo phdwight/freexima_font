@@ -6,16 +6,30 @@
   <style>
     @font-face {
       font-family: 'Freexima';
+      src: url('Freexima-Thin.woff') format('woff'),
+           url('Freexima-Thin.ttf') format('truetype');
+      font-weight: 200;
+      font-style: normal;
+    }
+    @font-face {
+      font-family: 'Freexima';
+      src: url('Freexima-ThinItalic.woff') format('woff'),
+           url('Freexima-ThinItalic.ttf') format('truetype');
+      font-weight: 200;
+      font-style: italic;
+    }
+    @font-face {
+      font-family: 'Freexima';
       src: url('Freexima.woff') format('woff'),
            url('Freexima.ttf') format('truetype');
-      font-weight: 250;
+      font-weight: 400;
       font-style: normal;
     }
     @font-face {
       font-family: 'Freexima';
       src: url('Freexima-Italic.woff') format('woff'),
            url('Freexima-Italic.ttf') format('truetype');
-      font-weight: 250;
+      font-weight: 400;
       font-style: italic;
     }
     @font-face {
@@ -34,7 +48,7 @@
     }
     body {
       font-family: 'Freexima', sans-serif;
-      font-weight: 250;
+      font-weight: 400;
       background: #ffffff;
       color: #111111;
       margin: 48px auto;
@@ -44,32 +58,38 @@
     }
     h1 { font-weight: 700; font-size: 48px; margin-bottom: 8px; }
     .meta { font-size: 16px; color: #666; margin-bottom: 36px; }
-    .sample-36 { font-size: 36px; margin: 20px 0; white-space: nowrap; }
+    .sample-36 { font-size: 36px; margin: 18px 0; white-space: nowrap; }
     .sample-24 { font-size: 24px; margin: 14px 0; }
+    .sample-20 { font-size: 20px; margin: 14px 0; }
     .sample-18 { font-size: 18px; margin: 14px 0; }
     .charset { font-size: 26px; letter-spacing: 0.04em; margin: 20px 0; line-height: 1.6; }
+    .thin { font-weight: 200; }
     .bold { font-weight: 700; }
     .italic { font-style: italic; }
   </style>
 </head>
 <body>
   <h1>Freexima</h1>
-  <div class="meta">Regular (250), Italic, Bold (700), Bold Italic &middot; 1000 UPM &middot; Cap 700 &middot; x-Height 504 &middot; Descender -196</div>
+  <div class="meta">Thin (250), Thin Italic, Regular (400), Italic, Bold (700), Bold Italic &middot; 1000 UPM &middot; Cap 700 &middot; x-Height 504 &middot; Descender -196</div>
+  <div class="sample-36 thin">The quick brown fox jumps over the lazy dog 1 2 3 4 5 6 7 8 9 0</div>
+  <div class="sample-36 thin italic">The quick brown fox jumps over the lazy dog 1 2 3 4 5 6 7 8 9 0</div>
   <div class="sample-36">The quick brown fox jumps over the lazy dog 1 2 3 4 5 6 7 8 9 0</div>
   <div class="sample-36 italic">The quick brown fox jumps over the lazy dog 1 2 3 4 5 6 7 8 9 0</div>
   <div class="sample-36 bold">The quick brown fox jumps over the lazy dog 1 2 3 4 5 6 7 8 9 0</div>
   <div class="sample-36 bold italic">The quick brown fox jumps over the lazy dog 1 2 3 4 5 6 7 8 9 0</div>
+  <div class="sample-20">The quick brown fox jumps over the lazy dog 1 2 3 4 5 6 7 8 9 0</div>
   <div class="charset">
     ABCDEFGHIJKLMNOPQRSTUVWXYZ<br/>
     abcdefghijklmnopqrstuvwxyz<br/>
     0123456789 !&quot;#$%&amp;&apos;()*+,-./:;&lt;=&gt;?@[\]^_`{|}~<br/>
     ÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖØÙÚÛÜÝÞß àáâãäåæçèéêëìíîïðñòóôõöøùúûüýþÿ<br/>
     ĀĂĄĆČĎĐĒĘĚĞĪİıŁŃŇŌŒŔŘŚŞŠŤŪŮŸŹŻŽƒ ﬁﬂ<br/>
-    $€£¥¢¤₱₹₩ &ldquo;Freexima&rdquo; &lsquo;Thin&rsquo; &mdash; &ndash; &hellip; &laquo;&raquo; &lsaquo;&rsaquo; &iexcl;&iquest; &sect; &para; &copy; &reg; &trade; № &dagger; &ddagger; &bull; &permil;<br/>
+    $€£¥¢¤₱₹₩ &ldquo;Freexima&rdquo; &lsquo;Regular&rsquo; &mdash; &ndash; &hellip; &laquo;&raquo; &lsaquo;&rsaquo; &iexcl;&iquest; &sect; &para; &copy; &reg; &trade; № &dagger; &ddagger; &bull; &permil;<br/>
     ¹²³ªº ¼½¾ ±×÷−≠≤≥≈∞√∑∏∆πΩ ←↑→↓↔↗↘
   </div>
+  <div class="sample-24 thin">Thin size accent test: Voix ambiguë d’un cœur qui, au zéphyr, préfère les jattes de kiwis.</div>
   <div class="sample-24">Voix ambiguë d’un cœur qui, au zéphyr, préfère les jattes de kiwis.</div>
   <div class="sample-24 bold italic">Zwölf Boxkämpfer jagen Viktor quer über den großen Sylter Deich — €199,50.</div>
-  <div class="sample-18">Regular body text with <strong>inline bold emphasis</strong>, <em>italic emphasis</em>, and <strong><em>bold italic emphasis</em></strong>.</div>
+  <div class="sample-18">Regular body text with <span class="thin">light thin aside</span>, <strong>inline bold emphasis</strong>, <em>italic emphasis</em>, and <strong><em>bold italic emphasis</em></strong>.</div>
 </body>
 </html>

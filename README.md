@@ -1,6 +1,6 @@
 # Freexima
 
-**Freexima** is a 4-style geometric-humanist sans-serif font family (**Regular**, **Italic**, **Bold**, and **Bold Italic**) built with a zero-dependency pure-Python TrueType/WOFF/SVG compiler.
+**Freexima** is a 6-style geometric-humanist sans-serif font family (**Thin**, **Thin Italic**, **Regular**, **Italic**, **Bold**, and **Bold Italic**) built with a zero-dependency pure-Python TrueType/WOFF/SVG compiler.
 
 ![Freexima Family](freexima_family.png)
 
@@ -9,9 +9,11 @@
 ## Family Styles & Metrics
 
 - **Styles**:
-  - `Freexima.ttf` / `Freexima-Regular.ttf` (`Weight 250`, stem `40` / `37`)
-  - `Freexima-Italic.ttf` (`Weight 250`, `-11°` slant)
-  - `Freexima-Bold.ttf` (`Weight 700`, stem `86` / `76`)
+  - `Freexima-Thin.ttf` (`Weight 250`, stem `40` / `37`)
+  - `Freexima-ThinItalic.ttf` (`Weight 250`, `-11°` slant)
+  - `Freexima.ttf` / `Freexima-Regular.ttf` (`Weight 400`, stem `88` / `78`)
+  - `Freexima-Italic.ttf` (`Weight 400`, `-11°` slant)
+  - `Freexima-Bold.ttf` (`Weight 700`, stem `132` / `114`)
   - `Freexima-BoldItalic.ttf` (`Weight 700`, `-11°` slant)
 - **Units per Em (`UPM`)**: `1000`
 - **Cap Height / Ascender**: `700`
@@ -21,9 +23,9 @@
 
 ## Included Files
 
-- `Freexima.ttf`, `Freexima-Regular.ttf`, `Freexima-Italic.ttf`, `Freexima-Bold.ttf`, `Freexima-BoldItalic.ttf` — TrueType desktop & app fonts
-- `Freexima.woff`, `Freexima-Italic.woff`, `Freexima-Bold.woff`, `Freexima-BoldItalic.woff` — WOFF 1.0 web fonts
-- `Freexima.svg`, `Freexima-Italic.svg`, `Freexima-Bold.svg`, `Freexima-BoldItalic.svg` — SVG 1.1 fonts
+- `Freexima-Thin.ttf`, `Freexima-ThinItalic.ttf`, `Freexima.ttf`, `Freexima-Regular.ttf`, `Freexima-Italic.ttf`, `Freexima-Bold.ttf`, `Freexima-BoldItalic.ttf` — TrueType desktop & app fonts
+- `Freexima-Thin.woff`, `Freexima-ThinItalic.woff`, `Freexima.woff`, `Freexima-Italic.woff`, `Freexima-Bold.woff`, `Freexima-BoldItalic.woff` — WOFF 1.0 web fonts
+- `Freexima-Thin.svg`, `Freexima-ThinItalic.svg`, `Freexima.svg`, `Freexima-Italic.svg`, `Freexima-Bold.svg`, `Freexima-BoldItalic.svg` — SVG 1.1 fonts
 - `build_freexima.py` — Pure-Python multi-style font compiler (standard library only)
 - `extended_glyphs.py` — Extended Latin, diacritics, currency, math, and symbol glyph definitions
 - `verify_and_render.py` — macOS CoreText/CoreGraphics font verification and specimen renderer
@@ -33,21 +35,37 @@
 ## Installation & Usage
 
 ### macOS
-Install all 4 styles (`Freexima-Regular.ttf`, `Freexima-Italic.ttf`, `Freexima-Bold.ttf`, `Freexima-BoldItalic.ttf`) via Font Book or copy them to `~/Library/Fonts/`:
+Install all 6 styles (`Freexima-Thin.ttf`, `Freexima-ThinItalic.ttf`, `Freexima-Regular.ttf`, `Freexima-Italic.ttf`, `Freexima-Bold.ttf`, `Freexima-BoldItalic.ttf`) via Font Book or copy them to `~/Library/Fonts/`:
 ```bash
-cp Freexima-Regular.ttf Freexima-Italic.ttf Freexima-Bold.ttf Freexima-BoldItalic.ttf ~/Library/Fonts/
+cp Freexima-Thin.ttf Freexima-ThinItalic.ttf Freexima-Regular.ttf Freexima-Italic.ttf Freexima-Bold.ttf Freexima-BoldItalic.ttf ~/Library/Fonts/
 ```
 
 ### Windows
-Select `Freexima-Regular.ttf`, `Freexima-Italic.ttf`, `Freexima-Bold.ttf`, and `Freexima-BoldItalic.ttf` in File Explorer, right-click, and choose **Install** (or drag them into **Settings → Personalization → Fonts**).
+Select `Freexima-Thin.ttf`, `Freexima-ThinItalic.ttf`, `Freexima-Regular.ttf`, `Freexima-Italic.ttf`, `Freexima-Bold.ttf`, and `Freexima-BoldItalic.ttf` in File Explorer, right-click, and choose **Install** (or drag them into **Settings → Personalization → Fonts**).
 
 ### Web (`@font-face`)
 ```css
 @font-face {
   font-family: 'Freexima';
+  src: url('./Freexima-Thin.woff') format('woff'),
+       url('./Freexima-Thin.ttf') format('truetype');
+  font-weight: 200;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Freexima';
+  src: url('./Freexima-ThinItalic.woff') format('woff'),
+       url('./Freexima-ThinItalic.ttf') format('truetype');
+  font-weight: 200;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Freexima';
   src: url('./Freexima.woff') format('woff'),
        url('./Freexima.ttf') format('truetype');
-  font-weight: 250;
+  font-weight: 400;
   font-style: normal;
   font-display: swap;
 }
@@ -55,7 +73,7 @@ Select `Freexima-Regular.ttf`, `Freexima-Italic.ttf`, `Freexima-Bold.ttf`, and `
   font-family: 'Freexima';
   src: url('./Freexima-Italic.woff') format('woff'),
        url('./Freexima-Italic.ttf') format('truetype');
-  font-weight: 250;
+  font-weight: 400;
   font-style: italic;
   font-display: swap;
 }
@@ -78,18 +96,18 @@ Select `Freexima-Regular.ttf`, `Freexima-Italic.ttf`, `Freexima-Bold.ttf`, and `
 
 body {
   font-family: 'Freexima', sans-serif;
-  font-weight: 250;
+  font-weight: 400;
 }
 ```
 
 ## Regenerating & Verifying
 
-Rebuild all 4 styles (`.ttf`, `.woff`, `.svg`):
+Rebuild all 6 styles (`.ttf`, `.woff`, `.svg`):
 ```bash
 python3 build_freexima.py
 ```
 
-Verify all 4 styles via macOS CoreText and render specimens:
+Verify all 6 styles via macOS CoreText and render specimens:
 ```bash
 python3 verify_and_render.py
 ```
