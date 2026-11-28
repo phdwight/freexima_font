@@ -2560,6 +2560,9 @@ def build_glyphs():
         ((270, 315), (335, 235), (405, 235), (475, 355)),
     ], hwx=18, hwy=18, samples_per_seg=5)])
 
+    from extended_glyphs import add_extended_glyphs
+    add_extended_glyphs(glyphs)
+
     return glyphs
 
 
@@ -2765,9 +2768,9 @@ def build_name():
     strings = {
         1: "Freexima",
         2: "Regular",
-        3: "1.000;FRXM;Freexima-Regular",
+        3: "1.100;FRXM;Freexima-Regular",
         4: "Freexima",
-        5: "Version 1.000",
+        5: "Version 1.100",
         6: "Freexima-Regular",
         9: "Freexima Type Design",
         16: "Freexima",
@@ -2834,10 +2837,17 @@ def build_post(glyph_names):
     return header + body
 
 
+def get_all_kern_pairs():
+    from extended_glyphs import EXTENDED_KERN_PAIRS
+    merged = dict(KERN_PAIRS)
+    merged.update(EXTENDED_KERN_PAIRS)
+    return merged
+
+
 def build_kern(cp_to_gid):
     """Build TrueType 'kern' Format 0 table."""
     pairs = []
-    for (lc, rc), val in KERN_PAIRS.items():
+    for (lc, rc), val in get_all_kern_pairs().items():
         lcp, rcp = ord(lc), ord(rc)
         if lcp in cp_to_gid and rcp in cp_to_gid:
             lgid, rgid = cp_to_gid[lcp], cp_to_gid[rcp]
@@ -2921,7 +2931,7 @@ def compile_ttf_and_woff(glyphs):
     hhea_bytes = struct.pack(
         ">HHhhhHhhhhhh4hhH",
         1, 0,
-        850, -250, 0,
+        920, -250, 0,
         adv_max, min_lsb, min_rsb, x_max_extent,
         1, 0, 0,
         0, 0, 0, 0,
@@ -2938,6 +2948,10 @@ def compile_ttf_and_woff(glyphs):
     assert len(maxp_bytes) == 32
 
     panose = bytes([2, 11, 3, 3, 2, 2, 2, 2, 2, 4])
+    ur1 = (1 << 0) | (1 << 1) | (1 << 2) | (1 << 31)
+    ur2 = (1 << 1) | (1 << 3) | (1 << 5) | (1 << 6)
+    first_cp = min(cps)
+    last_cp = min(max(cps), 0xFFFF)
     os2_bytes = struct.pack(
         ">HhHHH11h10s4I4sHHHhhhHHIIhhHHH",
         4,                 # version
@@ -2950,13 +2964,13 @@ def compile_ttf_and_woff(glyphs):
         40, 280,           # strikeout
         (8 << 8) | 2,      # sFamilyClass (Sans-serif Neo-grotesque)
         panose,
-        0x00000001, 0, 0, 0,  # Basic Latin
+        ur1, ur2, 0, 0,    # Basic Latin, Latin-1, Latin Ext-A, Punctuation, Currency, Arrows, Math
         b"FRXM",           # achVendID
         0x00C0,            # fsSelection: REGULAR | USE_TYPO_METRICS
-        0x0020, 0x007E,    # first/last char
-        800, -200, 0,      # typo metrics
-        900, 250,          # win metrics
-        0x00000001, 0,     # Latin 1 codepage
+        first_cp, last_cp, # first/last char
+        850, -210, 0,      # typo metrics
+        930, 260,          # win metrics
+        0x00000003, 0,     # Latin 1 + Latin 2 codepages
         XH, CAP, 0, 32, 2  # xHeight, capHeight, default, break, maxContext
     )
     assert len(os2_bytes) == 96
@@ -3100,7 +3114,7 @@ def build_svg_font(glyphs):
         '<defs>',
         f'  <font id="Freexima" horiz-adv-x="550">',
         f'    <font-face font-family="Freexima" font-weight="250" font-style="normal" '
-        f'units-per-em="{UPM}" cap-height="{CAP}" x-height="{XH}" ascent="850" descent="-250" />',
+        f'units-per-em="{UPM}" cap-height="{CAP}" x-height="{XH}" ascent="920" descent="-250" />',
     ]
     nd_name, nd_adv, nd_cs = glyphs[0]
     nd_d = " ".join(contour_to_svg_d(c) for c in nd_cs)
@@ -3119,6 +3133,8 @@ def build_svg_font(glyphs):
             u = "&quot;"
         elif ch == "'":
             u = "&apos;"
+        elif cp > 0x7E:
+            u = f"&#x{cp:04X};"
         else:
             u = ch
         d = " ".join(contour_to_svg_d(c) for c in cs)
@@ -3127,7 +3143,7 @@ def build_svg_font(glyphs):
         else:
             lines.append(f'    <glyph glyph-name="{name}" unicode="{u}" horiz-adv-x="{adv}" />')
 
-    for (lc, rc), val in sorted(KERN_PAIRS.items()):
+    for (lc, rc), val in sorted(get_all_kern_pairs().items()):
         if ord(lc) in glyphs and ord(rc) in glyphs:
             ln = glyphs[ord(lc)][0]
             rn = glyphs[ord(rc)][0]

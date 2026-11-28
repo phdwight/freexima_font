@@ -179,6 +179,12 @@ ct.CTFontGetCapHeight.argtypes = [ctypes.c_void_p]
 ct.CTFontGetCapHeight.restype = ctypes.c_double
 ct.CTFontGetXHeight.argtypes = [ctypes.c_void_p]
 ct.CTFontGetXHeight.restype = ctypes.c_double
+ct.CTFontGetGlyphCount.argtypes = [ctypes.c_void_p]
+ct.CTFontGetGlyphCount.restype = ctypes.c_long
+ct.CTFontGetGlyphsForCharacters.argtypes = [
+    ctypes.c_void_p, ctypes.POINTER(ctypes.c_uint16), ctypes.POINTER(ctypes.c_uint16), ctypes.c_long
+]
+ct.CTFontGetGlyphsForCharacters.restype = ctypes.c_bool
 ct.CTLineCreateWithAttributedString.argtypes = [ctypes.c_void_p]
 ct.CTLineCreateWithAttributedString.restype = ctypes.c_void_p
 ct.CTLineDraw.argtypes = [ctypes.c_void_p, ctypes.c_void_p]
@@ -357,18 +363,24 @@ def make_comparison_png(ref_w, ref_h, ref_rgba, new_rgba, out_path):
 
 
 def make_specimen_png(cg_font, out_path):
-    w, h = 1100, 620
+    w, h = 1220, 940
     items = [
-        ("Freexima — Geometric-Humanist Thin Sans", 28, 36, 52, (0.12, 0.12, 0.12)),
-        ("ABCDEFGHIJKLMNOPQRSTUVWXYZ", 34, 36, 118, (0.0, 0.0, 0.0)),
-        ("abcdefghijklmnopqrstuvwxyz", 34, 36, 174, (0.0, 0.0, 0.0)),
-        ("0123456789  !@#$%&*()-+=[]{}<>?/:;.,", 32, 36, 232, (0.0, 0.0, 0.0)),
-        (PANGRAM, 36, 36, 304, (0.0, 0.0, 0.0)),
-        (PANGRAM, 24, 36, 360, (0.15, 0.15, 0.15)),
-        ("Designed at 1000 UPM | Cap 700 | x-Height 504 | Descender -196 | Stem 40", 18, 36, 408, (0.35, 0.35, 0.35)),
-        ("PACK MY BOX WITH FIVE DOZEN LIQUOR JUGS. 12:34 - 56.78%", 24, 36, 466, (0.0, 0.0, 0.0)),
-        ("Pack my box with five dozen liquor jugs; sphinx of black quartz, judge my vow.", 22, 36, 514, (0.0, 0.0, 0.0)),
-        ("The quick brown fox jumps over the lazy dog 1234567890", 16, 36, 560, (0.1, 0.1, 0.1)),
+        ("Freexima — Geometric-Humanist Thin Sans (Extended Latin & Symbols)", 26, 36, 48, (0.12, 0.12, 0.12)),
+        ("ABCDEFGHIJKLMNOPQRSTUVWXYZ", 32, 36, 108, (0.0, 0.0, 0.0)),
+        ("abcdefghijklmnopqrstuvwxyz", 32, 36, 158, (0.0, 0.0, 0.0)),
+        ("0123456789  !@#$%&*()-+=[]{}<>?/:;.,", 30, 36, 212, (0.0, 0.0, 0.0)),
+        (PANGRAM, 36, 36, 276, (0.0, 0.0, 0.0)),
+        ("ÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖØÙÚÛÜÝÞß", 28, 36, 344, (0.0, 0.0, 0.0)),
+        ("àáâãäåæçèéêëìíîïðñòóôõöøùúûüýþÿ", 28, 36, 396, (0.0, 0.0, 0.0)),
+        ("ĀĂĄĆČĎĐĒĘĚĞĪİıŁŃŇŌŒŔŘŚŞŠŤŪŮŸŹŻŽƒ  ﬁ ﬂ  ˆˇ˘˙˚˛˜˝", 25, 36, 452, (0.0, 0.0, 0.0)),
+        ("$ € £ ¥ ¢ ¤ ₱ ₹ ₩   “Freexima” ‘Thin’ — – … «» ‹› ¡¿ § ¶ © ® ™ № † ‡ • ‰", 24, 36, 510, (0.0, 0.0, 0.0)),
+        ("¹ ² ³ ª º   ¼ ½ ¾   ± × ÷ − ≠ ≤ ≥ ≈ ∞ √ ∑ ∏ ∆ π Ω   ← ↑ → ↓ ↔ ↗ ↘", 25, 36, 570, (0.0, 0.0, 0.0)),
+        ("Voix ambiguë d’un cœur qui, au zéphyr, préfère les jattes de kiwis.", 22, 36, 636, (0.1, 0.1, 0.1)),
+        ("El veloz murciélago hindú comía feliz cardillo y kiwi. ¡Qué alegría!", 22, 36, 682, (0.1, 0.1, 0.1)),
+        ("Zwölf Boxkämpfer jagen Viktor quer über den großen Sylter Deich — €199,50.", 22, 36, 728, (0.1, 0.1, 0.1)),
+        ("Pchnąć w tę łódź jeża lub ośm skrzyń fig · Příliš žluťoučký kůň úpěl.", 22, 36, 774, (0.1, 0.1, 0.1)),
+        ("1000 UPM | Cap 700 | x-Height 504 | Descender -196 | Stem 40 | Weight 250", 18, 36, 836, (0.35, 0.35, 0.35)),
+        ("The quick brown fox jumps over the lazy dog 1234567890", 16, 36, 886, (0.1, 0.1, 0.1)),
     ]
     rgba = render_lines_rgba(cg_font, w, h, items)
     write_png_rgba(out_path, w, h, rgba)
@@ -393,7 +405,7 @@ def write_specimen_html(out_path):
       background: #ffffff;
       color: #111111;
       margin: 48px auto;
-      max-width: 1080px;
+      max-width: 1120px;
       padding: 0 24px;
       line-height: 1.45;
     }}
@@ -402,21 +414,43 @@ def write_specimen_html(out_path):
     .sample-36 {{ font-size: 36px; margin: 24px 0; white-space: nowrap; }}
     .sample-24 {{ font-size: 24px; margin: 16px 0; }}
     .sample-18 {{ font-size: 18px; margin: 14px 0; }}
-    .charset {{ font-size: 32px; letter-spacing: 0.04em; margin: 20px 0; }}
+    .charset {{ font-size: 28px; letter-spacing: 0.04em; margin: 20px 0; line-height: 1.6; }}
   </style>
 </head>
 <body>
   <h1>Freexima</h1>
   <div class="meta">1000 UPM &middot; Cap Height 700 &middot; x-Height 504 &middot; Descender -196 &middot; Weight 250</div>
   <div class="sample-36">{PANGRAM}</div>
-  <div class="charset">ABCDEFGHIJKLMNOPQRSTUVWXYZ<br/>abcdefghijklmnopqrstuvwxyz<br/>0123456789 !&quot;#$%&amp;&apos;()*+,-./:;&lt;=&gt;?@[\]^_`{{|}}~</div>
-  <div class="sample-24">Pack my box with five dozen liquor jugs. Sphinx of black quartz, judge my vow.</div>
+  <div class="charset">
+    ABCDEFGHIJKLMNOPQRSTUVWXYZ<br/>
+    abcdefghijklmnopqrstuvwxyz<br/>
+    0123456789 !&quot;#$%&amp;&apos;()*+,-./:;&lt;=&gt;?@[\]^_`{{|}}~<br/>
+    ÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖØÙÚÛÜÝÞß àáâãäåæçèéêëìíîïðñòóôõöøùúûüýþÿ<br/>
+    ĀĂĄĆČĎĐĒĘĚĞĪİıŁŃŇŌŒŔŘŚŞŠŤŪŮŸŹŻŽƒ ﬁﬂ<br/>
+    $€£¥¢¤₱₹₩ &ldquo;Freexima&rdquo; &lsquo;Thin&rsquo; &mdash; &ndash; &hellip; &laquo;&raquo; &lsaquo;&rsaquo; &iexcl;&iquest; &sect; &para; &copy; &reg; &trade; № &dagger; &ddagger; &bull; &permil;<br/>
+    ¹²³ªº ¼½¾ ±×÷−≠≤≥≈∞√∑∏∆πΩ ←↑→↓↔↗↘
+  </div>
+  <div class="sample-24">Voix ambiguë d’un cœur qui, au zéphyr, préfère les jattes de kiwis.</div>
+  <div class="sample-24">Zwölf Boxkämpfer jagen Viktor quer über den großen Sylter Deich — €199,50.</div>
   <div class="sample-18">0123456789 &mdash; Typography balances geometric clarity with humanist warmth.</div>
 </body>
 </html>
 """
     with open(out_path, "w", encoding="utf-8") as f:
         f.write(html)
+
+
+def verify_all_codepoints(ct_font):
+    import build_freexima as bf
+    glyphs = bf.build_glyphs()
+    cps = sorted(cp for cp in glyphs if cp != 0)
+    arr_chars = (ctypes.c_uint16 * len(cps))(*cps)
+    arr_glyphs = (ctypes.c_uint16 * len(cps))()
+    ok = ct.CTFontGetGlyphsForCharacters(ct_font, arr_chars, arr_glyphs, len(cps))
+    missing = [hex(cps[i]) for i in range(len(cps)) if arr_glyphs[i] == 0]
+    glyph_count = ct.CTFontGetGlyphCount(ct_font)
+    print(f"CoreText glyph count={glyph_count}, mapped={len(cps)}, all_ok={ok}, missing={missing}")
+    assert not missing, f"Missing glyphs in CoreText cmap: {missing}"
 
 
 def main():
@@ -439,6 +473,7 @@ def main():
         f"capHeight={ct.CTFontGetCapHeight(ct_font_36):.2f}, "
         f"xHeight={ct.CTFontGetXHeight(ct_font_36):.2f}"
     )
+    verify_all_codepoints(ct_font_36)
     cf.CFRelease(ps_cf)
     cf.CFRelease(fam_cf)
     cf.CFRelease(ct_font_36)

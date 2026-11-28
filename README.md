@@ -11,7 +11,7 @@
 - **x-Height**: `504` (`+10` optical overshoot on round bowls)
 - **Descender**: `-196`
 - **Stroke Weight**: `40` vertical stem, `37` horizontal bar (`OS/2.usWeightClass = 250`)
-- **Character Set**: Full printable ASCII (`0x20`–`0x7E`, 96 glyphs including `.notdef`) with Format 0 kerning pairs
+- **Character Set**: Extended Latin & symbols (303 glyphs: 302 Unicode characters + `.notdef`, including Basic Latin `0x20`–`0x7E`, full Latin-1 Supplement `0xA0`–`0xFF`, essential Latin Extended-A, spacing modifiers, typographic quotes/dashes, currencies `$ € £ ¥ ¢ ¤ ₱ ₹ ₩`, superscripts & fractions `¹ ² ³ ª º ¼ ½ ¾`, math/Greek constants `± × ÷ − √ ∞ ≈ ≠ ≤ ≥ ∆ ∑ ∏ π Ω`, arrows `← ↑ → ↓ ↔ ↗ ↘`, and `ﬁ ﬂ` ligatures) with Format 0 kerning pairs
 
 ## Included Files
 
@@ -19,6 +19,7 @@
 - `Freexima.woff` — WOFF 1.0 web font
 - `Freexima.svg` — SVG 1.1 font
 - `build_freexima.py` — Pure-Python font compiler (standard library only)
+- `extended_glyphs.py` — Extended Latin, diacritics, currency, math, and symbol glyph definitions
 - `verify_and_render.py` — macOS CoreText/CoreGraphics font verification and specimen renderer
 - `specimen.html` — Web `@font-face` preview page
 - `freexima_specimen.png`, `freexima_pangram.png`, `freexima_comparison.png` — Rendered previews
@@ -61,3 +62,7 @@ Verify via macOS CoreText and render specimens (optionally set `FREEXIMA_REF_PNG
 ```bash
 python3 verify_and_render.py
 ```
+
+## License
+
+Released under the [MIT License](LICENSE).
