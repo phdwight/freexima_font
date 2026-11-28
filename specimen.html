@@ -11,8 +11,30 @@
       font-weight: 250;
       font-style: normal;
     }
+    @font-face {
+      font-family: 'Freexima';
+      src: url('Freexima-Italic.woff') format('woff'),
+           url('Freexima-Italic.ttf') format('truetype');
+      font-weight: 250;
+      font-style: italic;
+    }
+    @font-face {
+      font-family: 'Freexima';
+      src: url('Freexima-Bold.woff') format('woff'),
+           url('Freexima-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+    }
+    @font-face {
+      font-family: 'Freexima';
+      src: url('Freexima-BoldItalic.woff') format('woff'),
+           url('Freexima-BoldItalic.ttf') format('truetype');
+      font-weight: 700;
+      font-style: italic;
+    }
     body {
       font-family: 'Freexima', sans-serif;
+      font-weight: 250;
       background: #ffffff;
       color: #111111;
       margin: 48px auto;
@@ -20,18 +42,23 @@
       padding: 0 24px;
       line-height: 1.45;
     }
-    h1 { font-weight: 250; font-size: 48px; margin-bottom: 8px; }
+    h1 { font-weight: 700; font-size: 48px; margin-bottom: 8px; }
     .meta { font-size: 16px; color: #666; margin-bottom: 36px; }
-    .sample-36 { font-size: 36px; margin: 24px 0; white-space: nowrap; }
-    .sample-24 { font-size: 24px; margin: 16px 0; }
+    .sample-36 { font-size: 36px; margin: 20px 0; white-space: nowrap; }
+    .sample-24 { font-size: 24px; margin: 14px 0; }
     .sample-18 { font-size: 18px; margin: 14px 0; }
-    .charset { font-size: 28px; letter-spacing: 0.04em; margin: 20px 0; line-height: 1.6; }
+    .charset { font-size: 26px; letter-spacing: 0.04em; margin: 20px 0; line-height: 1.6; }
+    .bold { font-weight: 700; }
+    .italic { font-style: italic; }
   </style>
 </head>
 <body>
   <h1>Freexima</h1>
-  <div class="meta">1000 UPM &middot; Cap Height 700 &middot; x-Height 504 &middot; Descender -196 &middot; Weight 250</div>
+  <div class="meta">Regular (250), Italic, Bold (700), Bold Italic &middot; 1000 UPM &middot; Cap 700 &middot; x-Height 504 &middot; Descender -196</div>
   <div class="sample-36">The quick brown fox jumps over the lazy dog 1 2 3 4 5 6 7 8 9 0</div>
+  <div class="sample-36 italic">The quick brown fox jumps over the lazy dog 1 2 3 4 5 6 7 8 9 0</div>
+  <div class="sample-36 bold">The quick brown fox jumps over the lazy dog 1 2 3 4 5 6 7 8 9 0</div>
+  <div class="sample-36 bold italic">The quick brown fox jumps over the lazy dog 1 2 3 4 5 6 7 8 9 0</div>
   <div class="charset">
     ABCDEFGHIJKLMNOPQRSTUVWXYZ<br/>
     abcdefghijklmnopqrstuvwxyz<br/>
@@ -42,7 +69,7 @@
     ¹²³ªº ¼½¾ ±×÷−≠≤≥≈∞√∑∏∆πΩ ←↑→↓↔↗↘
   </div>
   <div class="sample-24">Voix ambiguë d’un cœur qui, au zéphyr, préfère les jattes de kiwis.</div>
-  <div class="sample-24">Zwölf Boxkämpfer jagen Viktor quer über den großen Sylter Deich — €199,50.</div>
-  <div class="sample-18">0123456789 &mdash; Typography balances geometric clarity with humanist warmth.</div>
+  <div class="sample-24 bold italic">Zwölf Boxkämpfer jagen Viktor quer über den großen Sylter Deich — €199,50.</div>
+  <div class="sample-18">Regular body text with <strong>inline bold emphasis</strong>, <em>italic emphasis</em>, and <strong><em>bold italic emphasis</em></strong>.</div>
 </body>
 </html>

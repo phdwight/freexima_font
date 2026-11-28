@@ -179,6 +179,10 @@ ct.CTFontGetCapHeight.argtypes = [ctypes.c_void_p]
 ct.CTFontGetCapHeight.restype = ctypes.c_double
 ct.CTFontGetXHeight.argtypes = [ctypes.c_void_p]
 ct.CTFontGetXHeight.restype = ctypes.c_double
+ct.CTFontGetSymbolicTraits.argtypes = [ctypes.c_void_p]
+ct.CTFontGetSymbolicTraits.restype = ctypes.c_uint32
+ct.CTFontGetSlantAngle.argtypes = [ctypes.c_void_p]
+ct.CTFontGetSlantAngle.restype = ctypes.c_double
 ct.CTFontGetGlyphCount.argtypes = [ctypes.c_void_p]
 ct.CTFontGetGlyphCount.restype = ctypes.c_long
 ct.CTFontGetGlyphsForCharacters.argtypes = [
@@ -205,9 +209,16 @@ def render_lines_rgba(cg_font, width, height, items):
     items: list of (text, font_size, x, baseline_y_from_top, (r, g, b))
     Returns RGBA bytes (top-down row order).
     """
+    return render_multi_font_rgba(width, height, [(cg_font, t, s, x, y, c) for t, s, x, y, c in items])
+
+
+def render_multi_font_rgba(width, height, items):
+    """
+    items: list of (cg_font, text, font_size, x, baseline_y_from_top, (r, g, b))
+    Returns RGBA bytes (top-down row order).
+    """
     stride = width * 4
     buf = (ctypes.c_uint8 * (height * stride))()
-    # Fill white RGBA (255,255,255,255)
     ctypes.memset(buf, 255, height * stride)
 
     cs = cg.CGColorSpaceCreateDeviceRGB()
@@ -218,7 +229,7 @@ def render_lines_rgba(cg_font, width, height, items):
     cg.CGContextSetShouldAntialias(ctx, True)
     cg.CGContextSetShouldSmoothFonts(ctx, False)
 
-    for text, size, x, y_top, (r, g, b) in items:
+    for cg_font, text, size, x, y_top, (r, g, b) in items:
         ct_font = ct.CTFontCreateWithGraphicsFont(cg_font, float(size), None, None)
         assert ct_font, "CTFontCreateWithGraphicsFont failed"
 
@@ -234,7 +245,6 @@ def render_lines_rgba(cg_font, width, height, items):
         line = ct.CTLineCreateWithAttributedString(astr)
 
         cg.CGContextSetRGBFillColor(ctx, r, g, b, 1.0)
-        # CoreGraphics context origin is bottom-left!
         cg.CGContextSetTextPosition(ctx, float(x), float(height - y_top))
         ct.CTLineDraw(line, ctx)
 
@@ -386,6 +396,41 @@ def make_specimen_png(cg_font, out_path):
     write_png_rgba(out_path, w, h, rgba)
 
 
+def make_family_png(fonts, out_path):
+    """Render Regular, Italic, Bold, and Bold Italic side-by-side in one sheet."""
+    w, h = 1220, 880
+    reg = fonts["Regular"]
+    ita = fonts["Italic"]
+    bld = fonts["Bold"]
+    bita = fonts["Bold Italic"]
+    items = [
+        (reg, "Freexima Family — Regular, Italic, Bold, Bold Italic", 26, 36, 48, (0.12, 0.12, 0.12)),
+        (reg, "Regular (Weight 250)", 14, 36, 86, (0.4, 0.4, 0.4)),
+        (reg, PANGRAM, 30, 36, 124, (0.0, 0.0, 0.0)),
+        (reg, "ABCDEFGHIJKLMNOPQRSTUVWXYZ  abcdefghijklmnopqrstuvwxyz  0123456789", 22, 36, 164, (0.15, 0.15, 0.15)),
+        (ita, "Italic (Weight 250, -11°)", 14, 36, 214, (0.4, 0.4, 0.4)),
+        (ita, PANGRAM, 30, 36, 252, (0.0, 0.0, 0.0)),
+        (ita, "ABCDEFGHIJKLMNOPQRSTUVWXYZ  abcdefghijklmnopqrstuvwxyz  0123456789", 22, 36, 292, (0.15, 0.15, 0.15)),
+        (bld, "Bold (Weight 700)", 14, 36, 342, (0.4, 0.4, 0.4)),
+        (bld, PANGRAM, 30, 36, 380, (0.0, 0.0, 0.0)),
+        (bld, "ABCDEFGHIJKLMNOPQRSTUVWXYZ  abcdefghijklmnopqrstuvwxyz  0123456789", 22, 36, 420, (0.15, 0.15, 0.15)),
+        (bita, "Bold Italic (Weight 700, -11°)", 14, 36, 470, (0.4, 0.4, 0.4)),
+        (bita, PANGRAM, 30, 36, 508, (0.0, 0.0, 0.0)),
+        (bita, "ABCDEFGHIJKLMNOPQRSTUVWXYZ  abcdefghijklmnopqrstuvwxyz  0123456789", 22, 36, 548, (0.15, 0.15, 0.15)),
+        (bld, "ÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖØÙÚÛÜÝÞß  àáâãäåæçèéêëìíîïðñòóôõöøùúûüýþÿ", 22, 36, 610, (0.0, 0.0, 0.0)),
+        (bld, "$ € £ ¥ ¢ ¤ ₱ ₹ ₩  “Freexima” ‘Bold’ — – … «» ¡¿ § ¶ © ® ™ №  ¼ ½ ¾  ± × ÷ ≠ ≤ ≥ ∞ √ ∑ ∆ π Ω  ← → ↔", 20, 36, 654, (0.0, 0.0, 0.0)),
+        (bita, "Voix ambiguë d’un cœur qui, au zéphyr, préfère les jattes de kiwis. €199,50", 22, 36, 704, (0.1, 0.1, 0.1)),
+        (reg, "Size scale: 12pt", 12, 36, 754, (0.2, 0.2, 0.2)),
+        (reg, "16pt The quick brown fox", 16, 160, 754, (0.1, 0.1, 0.1)),
+        (bld, "20pt Bold Fox", 20, 380, 754, (0.0, 0.0, 0.0)),
+        (ita, "20pt Italic Dog", 20, 560, 754, (0.0, 0.0, 0.0)),
+        (bita, "24pt Bold Italic 12345", 24, 740, 754, (0.0, 0.0, 0.0)),
+        (reg, "303 glyphs per style (Regular, Italic, Bold, Bold Italic) — 1000 UPM | Cap 700 | x-Height 504 | Descender -196", 16, 36, 822, (0.35, 0.35, 0.35)),
+    ]
+    rgba = render_multi_font_rgba(w, h, items)
+    write_png_rgba(out_path, w, h, rgba)
+
+
 def write_specimen_html(out_path):
     html = rf"""<!DOCTYPE html>
 <html lang="en">
@@ -400,8 +445,30 @@ def write_specimen_html(out_path):
       font-weight: 250;
       font-style: normal;
     }}
+    @font-face {{
+      font-family: 'Freexima';
+      src: url('Freexima-Italic.woff') format('woff'),
+           url('Freexima-Italic.ttf') format('truetype');
+      font-weight: 250;
+      font-style: italic;
+    }}
+    @font-face {{
+      font-family: 'Freexima';
+      src: url('Freexima-Bold.woff') format('woff'),
+           url('Freexima-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+    }}
+    @font-face {{
+      font-family: 'Freexima';
+      src: url('Freexima-BoldItalic.woff') format('woff'),
+           url('Freexima-BoldItalic.ttf') format('truetype');
+      font-weight: 700;
+      font-style: italic;
+    }}
     body {{
       font-family: 'Freexima', sans-serif;
+      font-weight: 250;
       background: #ffffff;
       color: #111111;
       margin: 48px auto;
@@ -409,18 +476,23 @@ def write_specimen_html(out_path):
       padding: 0 24px;
       line-height: 1.45;
     }}
-    h1 {{ font-weight: 250; font-size: 48px; margin-bottom: 8px; }}
+    h1 {{ font-weight: 700; font-size: 48px; margin-bottom: 8px; }}
     .meta {{ font-size: 16px; color: #666; margin-bottom: 36px; }}
-    .sample-36 {{ font-size: 36px; margin: 24px 0; white-space: nowrap; }}
-    .sample-24 {{ font-size: 24px; margin: 16px 0; }}
+    .sample-36 {{ font-size: 36px; margin: 20px 0; white-space: nowrap; }}
+    .sample-24 {{ font-size: 24px; margin: 14px 0; }}
     .sample-18 {{ font-size: 18px; margin: 14px 0; }}
-    .charset {{ font-size: 28px; letter-spacing: 0.04em; margin: 20px 0; line-height: 1.6; }}
+    .charset {{ font-size: 26px; letter-spacing: 0.04em; margin: 20px 0; line-height: 1.6; }}
+    .bold {{ font-weight: 700; }}
+    .italic {{ font-style: italic; }}
   </style>
 </head>
 <body>
   <h1>Freexima</h1>
-  <div class="meta">1000 UPM &middot; Cap Height 700 &middot; x-Height 504 &middot; Descender -196 &middot; Weight 250</div>
+  <div class="meta">Regular (250), Italic, Bold (700), Bold Italic &middot; 1000 UPM &middot; Cap 700 &middot; x-Height 504 &middot; Descender -196</div>
   <div class="sample-36">{PANGRAM}</div>
+  <div class="sample-36 italic">{PANGRAM}</div>
+  <div class="sample-36 bold">{PANGRAM}</div>
+  <div class="sample-36 bold italic">{PANGRAM}</div>
   <div class="charset">
     ABCDEFGHIJKLMNOPQRSTUVWXYZ<br/>
     abcdefghijklmnopqrstuvwxyz<br/>
@@ -431,8 +503,8 @@ def write_specimen_html(out_path):
     ¹²³ªº ¼½¾ ±×÷−≠≤≥≈∞√∑∏∆πΩ ←↑→↓↔↗↘
   </div>
   <div class="sample-24">Voix ambiguë d’un cœur qui, au zéphyr, préfère les jattes de kiwis.</div>
-  <div class="sample-24">Zwölf Boxkämpfer jagen Viktor quer über den großen Sylter Deich — €199,50.</div>
-  <div class="sample-18">0123456789 &mdash; Typography balances geometric clarity with humanist warmth.</div>
+  <div class="sample-24 bold italic">Zwölf Boxkämpfer jagen Viktor quer über den großen Sylter Deich — €199,50.</div>
+  <div class="sample-18">Regular body text with <strong>inline bold emphasis</strong>, <em>italic emphasis</em>, and <strong><em>bold italic emphasis</em></strong>.</div>
 </body>
 </html>
 """
@@ -440,7 +512,7 @@ def write_specimen_html(out_path):
         f.write(html)
 
 
-def verify_all_codepoints(ct_font):
+def verify_all_codepoints(ct_font, label):
     import build_freexima as bf
     glyphs = bf.build_glyphs()
     cps = sorted(cp for cp in glyphs if cp != 0)
@@ -449,34 +521,51 @@ def verify_all_codepoints(ct_font):
     ok = ct.CTFontGetGlyphsForCharacters(ct_font, arr_chars, arr_glyphs, len(cps))
     missing = [hex(cps[i]) for i in range(len(cps)) if arr_glyphs[i] == 0]
     glyph_count = ct.CTFontGetGlyphCount(ct_font)
-    print(f"CoreText glyph count={glyph_count}, mapped={len(cps)}, all_ok={ok}, missing={missing}")
-    assert not missing, f"Missing glyphs in CoreText cmap: {missing}"
+    traits = ct.CTFontGetSymbolicTraits(ct_font)
+    slant = ct.CTFontGetSlantAngle(ct_font)
+    print(f"[{label}] glyph_count={glyph_count}, mapped={len(cps)}, ok={ok}, missing={missing}, traits=0x{traits:x}, slant={slant:.1f}°")
+    assert not missing, f"[{label}] Missing glyphs in CoreText cmap: {missing}"
+
+
+def load_cg_font(path):
+    provider = cg.CGDataProviderCreateWithFilename(path.encode("utf-8"))
+    assert provider, f"CGDataProviderCreateWithFilename failed for {path}"
+    cg_font = cg.CGFontCreateWithDataProvider(provider)
+    assert cg_font, f"CGFontCreateWithDataProvider returned NULL for {path}"
+    return provider, cg_font
 
 
 def main():
-    provider = cg.CGDataProviderCreateWithFilename(TTF_PATH.encode("utf-8"))
-    assert provider, f"CGDataProviderCreateWithFilename failed for {TTF_PATH}"
-    cg_font = cg.CGFontCreateWithDataProvider(provider)
-    assert cg_font, "CGFontCreateWithDataProvider returned NULL (invalid TTF!)"
+    style_files = [
+        ("Regular", os.path.join(BASE_DIR, "Freexima-Regular.ttf")),
+        ("Italic", os.path.join(BASE_DIR, "Freexima-Italic.ttf")),
+        ("Bold", os.path.join(BASE_DIR, "Freexima-Bold.ttf")),
+        ("Bold Italic", os.path.join(BASE_DIR, "Freexima-BoldItalic.ttf")),
+    ]
 
-    ct_font_36 = ct.CTFontCreateWithGraphicsFont(cg_font, 36.0, None, None)
-    assert ct_font_36, "CTFontCreateWithGraphicsFont failed"
+    loaded = {}
+    providers = []
+    for label, path in style_files:
+        prov, cg_font = load_cg_font(path)
+        providers.append((prov, cg_font))
+        loaded[label] = cg_font
+        ct_font_36 = ct.CTFontCreateWithGraphicsFont(cg_font, 36.0, None, None)
+        assert ct_font_36, f"CTFontCreateWithGraphicsFont failed for {label}"
+        ps_cf = ct.CTFontCopyPostScriptName(ct_font_36)
+        fam_cf = ct.CTFontCopyFamilyName(ct_font_36)
+        ps_name = cfstr_to_py(ps_cf)
+        fam_name = cfstr_to_py(fam_cf)
+        print(
+            f"[{label}] Family={fam_name!r}, PostScript={ps_name!r}, "
+            f"ascent={ct.CTFontGetAscent(ct_font_36):.2f}, descent={ct.CTFontGetDescent(ct_font_36):.2f}, "
+            f"cap={ct.CTFontGetCapHeight(ct_font_36):.2f}, xH={ct.CTFontGetXHeight(ct_font_36):.2f}"
+        )
+        verify_all_codepoints(ct_font_36, label)
+        cf.CFRelease(ps_cf)
+        cf.CFRelease(fam_cf)
+        cf.CFRelease(ct_font_36)
 
-    ps_cf = ct.CTFontCopyPostScriptName(ct_font_36)
-    fam_cf = ct.CTFontCopyFamilyName(ct_font_36)
-    ps_name = cfstr_to_py(ps_cf)
-    fam_name = cfstr_to_py(fam_cf)
-    print(f"CoreText loaded font successfully: Family={fam_name!r}, PostScript={ps_name!r}")
-    print(
-        f"CoreText metrics @ 36pt: ascent={ct.CTFontGetAscent(ct_font_36):.2f}, "
-        f"descent={ct.CTFontGetDescent(ct_font_36):.2f}, "
-        f"capHeight={ct.CTFontGetCapHeight(ct_font_36):.2f}, "
-        f"xHeight={ct.CTFontGetXHeight(ct_font_36):.2f}"
-    )
-    verify_all_codepoints(ct_font_36)
-    cf.CFRelease(ps_cf)
-    cf.CFRelease(fam_cf)
-    cf.CFRelease(ct_font_36)
+    cg_font = loaded["Regular"]
 
     has_ref = bool(REF_PNG and os.path.exists(REF_PNG))
     if has_ref:
@@ -484,7 +573,6 @@ def main():
     else:
         ref_w, ref_h = 1024, 54
 
-    # Render 1024x54 pangram (baseline at y=39 from top, start x=12, 36pt)
     new_rgba = render_lines_rgba(cg_font, ref_w, ref_h, [(PANGRAM, 36.0, 12.0, 39.0, (0.0, 0.0, 0.0))])
     pangram_path = os.path.join(BASE_DIR, "freexima_pangram.png")
     write_png_rgba(pangram_path, ref_w, ref_h, new_rgba)
@@ -496,6 +584,9 @@ def main():
     spec_path = os.path.join(BASE_DIR, "freexima_specimen.png")
     make_specimen_png(cg_font, spec_path)
 
+    fam_path = os.path.join(BASE_DIR, "freexima_family.png")
+    make_family_png(loaded, fam_path)
+
     html_path = os.path.join(BASE_DIR, "specimen.html")
     write_specimen_html(html_path)
 
@@ -505,8 +596,9 @@ def main():
     new_m = measure_image(ref_w, ref_h, new_rgba)
     print("Freexima  metrics:", new_m)
 
-    cg.CGFontRelease(cg_font)
-    cg.CGDataProviderRelease(provider)
+    for prov, cgf in providers:
+        cg.CGFontRelease(cgf)
+        cg.CGDataProviderRelease(prov)
 
 
 if __name__ == "__main__":

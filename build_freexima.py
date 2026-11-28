@@ -179,13 +179,17 @@ def poly_contour(coords, is_hole=False):
     return enforce_winding(pt_clean(pts), is_hole=is_hole)
 
 
-def stroke_cubic_chain(cubics, hwx=HSW, hwy=HSH, cap_start='butt', cap_end='butt',
+def stroke_cubic_chain(cubics, hwx=None, hwy=None, cap_start='butt', cap_end='butt',
                        samples_per_seg=8, is_hole=False):
     """
     Offset a smooth chain of cubic Bezier segments [(p0, p1, p2, p3), ...]
     using elliptical stroke radius (hwx, hwy) so vertical stems are 2*hwx
     and horizontal curves are 2*hwy. Returns one closed TrueType contour.
     """
+    if hwx is None:
+        hwx = HSW
+    if hwy is None:
+        hwy = HSH
     sampled = []
     for seg_idx, (p0, p1, p2, p3) in enumerate(cubics):
         start_i = 0 if seg_idx == 0 else 1
@@ -252,8 +256,12 @@ def stroke_cubic_chain(cubics, hwx=HSW, hwy=HSH, cap_start='butt', cap_end='butt
     return enforce_winding(pt_clean(pts), is_hole=is_hole)
 
 
-def stroke_line(p0, p1, hwx=HSW, hwy=HSH, cap='butt'):
+def stroke_line(p0, p1, hwx=None, hwy=None, cap='butt'):
     """Stroke a straight line segment cleanly with directional stroke width."""
+    if hwx is None:
+        hwx = HSW
+    if hwy is None:
+        hwy = HSH
     dx = p1[0] - p0[0]
     dy = p1[1] - p0[1]
     tx, ty = v_norm(dx, dy)
@@ -274,11 +282,13 @@ def stroke_line(p0, p1, hwx=HSW, hwy=HSH, cap='butt'):
     return poly_contour(coords, is_hole=False)
 
 
-def stroke_polyline_open(pts, hw=HSW, cap='butt'):
+def stroke_polyline_open(pts, hw=None, cap='butt'):
     """
     Stroke an open polyline with clean miter joins (clamped miter limit).
     Returns a single closed clockwise contour.
     """
+    if hw is None:
+        hw = HSW
     n = len(pts)
     assert n >= 2
     left = []
@@ -593,35 +603,39 @@ def build_glyphs():
     def add(cp, name, adv, contours):
         glyphs[cp] = (name, int(round(adv)), contours)
 
+    dW = SW - 40
+    dH = SH - 37
+
     # .notdef (glyph 0): hollow box
-    notdef_outer = rect_contour(60, 0, 440, CAP, is_hole=False)
-    notdef_inner = rect_contour(100, 40, 400, CAP - 40, is_hole=True)
-    glyphs[0] = (".notdef", 500, [notdef_outer, notdef_inner])
+    nd_r = 440 + int(dW * 0.8)
+    notdef_outer = rect_contour(60, 0, nd_r, CAP, is_hole=False)
+    notdef_inner = rect_contour(60 + SW, SH, nd_r - SW, CAP - SH, is_hole=True)
+    glyphs[0] = (".notdef", 500 + int(dW * 0.8), [notdef_outer, notdef_inner])
 
     # 0x20 space
-    add(0x20, "space", 260, [])
+    add(0x20, "space", 260 + int(dW * 0.35), [])
 
     # --------------------------------------------------------------------------
-    # Lowercase a-z (exact metrics matched to reference image)
+    # Lowercase a-z (exact metrics matched to reference image at SW=40, SH=37)
     # --------------------------------------------------------------------------
-    # 'a' (x=[595..608] w=14px=392u, adv ~510)
+    # 'a'
     def glyph_a():
-        x0, x1 = 56, 448
+        x0, x1 = 56, 448 + int(dW * 0.85)
         sx0, sx1 = x1 - SW, x1
-        bar_y_top = 294
+        bar_y_top = 294 + int(dH * 0.55)
         bar_y_bot = bar_y_top - SH
+        arch_top_cx = 0.5 * (x0 + x1) + 12
         outer = []
-        # Top hook outer tip -> over top -> down right stem
         outer.extend(cubic_to_tt_pts(
             (x0 + 28, 412),
             (x0 + 82, XH + OV),
-            (sx1 - 125, XH + OV),
-            (0.5 * (x0 + x1) + 12, XH + OV),
+            (sx1 - 125 - int(dW * 0.3), XH + OV),
+            (arch_top_cx, XH + OV),
             steps=4
         ))
         outer.extend(cubic_to_tt_pts(
-            (0.5 * (x0 + x1) + 12, XH + OV),
-            (sx1 - 45, XH + OV),
+            (arch_top_cx, XH + OV),
+            (sx1 - 45 - int(dW * 0.2), XH + OV),
             (sx1, 455),
             (sx1, 345),
             steps=4
@@ -631,7 +645,6 @@ def build_glyphs():
             (sx0, 0, True),
             (sx0, 58, True),
         ])
-        # Lower outer bowl bottom: from stem join (sx0, 58) down to -OV, up left side to bar_y_top
         cx_b = 0.5 * (x0 + sx0)
         outer.extend(cubic_to_tt_pts(
             (sx0, 58),
@@ -650,29 +663,27 @@ def build_glyphs():
         outer.extend(cubic_to_tt_pts(
             (x0, 140),
             (x0, 245),
-            (x0 + 48, bar_y_top),
+            (x0 + 48 + int(dW * 0.25), bar_y_top),
             (sx0, bar_y_top),
             steps=4
         ))
-        # Up inner right stem to inner top arch
         outer.append((sx0, 345, True))
         outer.extend(cubic_to_tt_pts(
             (sx0, 345),
-            (sx0, 428),
+            (sx0, 428 - int(dH * 0.35)),
             (sx0 - 38, XH + OV - SH),
-            (0.5 * (x0 + x1) + 8, XH + OV - SH),
+            (arch_top_cx - 4, XH + OV - SH),
             steps=4
         ))
         outer.extend(cubic_to_tt_pts(
-            (0.5 * (x0 + x1) + 8, XH + OV - SH),
+            (arch_top_cx - 4, XH + OV - SH),
             (sx0 - 115, XH + OV - SH),
-            (x0 + 92, 435),
-            (x0 + 54, 385),
+            (x0 + 52 + SW, 435),
+            (x0 + 14 + SW, 385),
             steps=4
         ))
         outer = enforce_winding(pt_clean(outer), is_hole=False)
 
-        # Inner counter of 'a' lower bowl
         ix0 = x0 + SW
         inner = []
         inner.extend(cubic_to_tt_pts(
@@ -699,15 +710,15 @@ def build_glyphs():
         inner = enforce_winding(pt_clean(inner), is_hole=True)
         return [outer, inner]
 
-    add(ord('a'), "a", 510, glyph_a())
+    add(ord('a'), "a", 510 + int(dW * 0.9), glyph_a())
 
-    # 'b' (w=462u, adv 574)
-    add(ord('b'), "b", 574, make_round_bowl_with_stem(62, 524, 0, ASC, 0, XH, 'left'))
+    # 'b'
+    add(ord('b'), "b", 574 + int(dW * 0.9), make_round_bowl_with_stem(62, 524 + int(dW * 0.85), 0, ASC, 0, XH, 'left'))
 
-    # 'c' (w=420u, adv 520)
+    # 'c'
     def glyph_c():
-        cx, cy = 285, 0.5 * XH
-        rx_out, ry_out = 235, 0.5 * XH + OV
+        cx, cy = 285 + int(dW * 0.42), 0.5 * XH
+        rx_out, ry_out = 235 + int(dW * 0.42), 0.5 * XH + OV
         rx_in, ry_in = rx_out - SW, ry_out - SH
         outer = ellipse_arc_tt_pts(cx, cy, rx_out, ry_out, 38.0, 322.0, 36.0)
         outer.append((cx + rx_out * math.cos(math.radians(322.0)),
@@ -721,33 +732,30 @@ def build_glyphs():
                       cy + ry_out * math.sin(math.radians(38.0)), True))
         return [enforce_winding(pt_clean(outer), is_hole=False)]
 
-    add(ord('c'), "c", 520, glyph_c())
+    add(ord('c'), "c", 520 + int(dW * 0.85), glyph_c())
 
-    # 'd' (w=462u, adv 574)
-    add(ord('d'), "d", 574, make_round_bowl_with_stem(50, 512, 0, ASC, 0, XH, 'right'))
+    # 'd'
+    add(ord('d'), "d", 574 + int(dW * 0.9), make_round_bowl_with_stem(50, 512 + int(dW * 0.85), 0, ASC, 0, XH, 'right'))
 
-    # 'e' (w=504u, adv 604)
+    # 'e'
     def glyph_e():
-        x0, x1 = 50, 554
+        x0, x1 = 50, 554 + int(dW * 0.85)
         cx = 0.5 * (x0 + x1)
         cy = 0.5 * XH
         rx_out, ry_out = 0.5 * (x1 - x0), 0.5 * XH + OV
         rx_in, ry_in = rx_out - SW, ry_out - SH
-        bar_top = 278
+        bar_top = 278 + int(dH * 0.35)
         bar_bot = bar_top - SH
 
-        # Right side angles where crossbar top/bottom meet inner/outer ellipse
         s_in_top = max(-0.98, min(0.98, (bar_top - cy) / ry_in))
         ang_in_top = math.degrees(math.asin(s_in_top))
         s_out_bot = max(-0.98, min(0.98, (bar_bot - cy) / ry_out))
         ang_out_bot = math.degrees(math.asin(s_out_bot))
 
-        # Left side inner wall at bar_bot
         s_in_bot = max(-0.98, min(0.98, (bar_bot - cy) / ry_in))
         ang_in_bot = 180.0 - math.degrees(math.asin(s_in_bot))
 
         outer = []
-        # Bottom-right open terminal (around -40 deg) -> clockwise around bottom, left, top, right to bar_bot
         outer.extend(ellipse_arc_tt_pts(cx, cy, rx_out, ry_out, 322.0, ang_out_bot, 38.0))
         outer.append((cx + rx_out * math.cos(math.radians(ang_out_bot)), bar_bot, True))
         outer.append((cx + rx_in * math.cos(math.radians(ang_in_bot)), bar_bot, True))
@@ -758,20 +766,23 @@ def build_glyphs():
                       cy + ry_out * math.sin(math.radians(322.0)), True))
         outer = enforce_winding(pt_clean(outer), is_hole=False)
 
-        # Inner upper counter bounded by bar_top
         ang_in_left = 180.0 - ang_in_top
         inner = ellipse_arc_tt_pts(cx, cy, rx_in, ry_in, ang_in_top, ang_in_left, 38.0)
         inner.append((cx + rx_in * math.cos(math.radians(ang_in_left)), bar_top, True))
         inner = enforce_winding(pt_clean(inner), is_hole=True)
         return [outer, inner]
 
-    add(ord('e'), "e", 604, glyph_e())
+    add(ord('e'), "e", 604 + int(dW * 0.9), glyph_e())
 
-    # 'f' (w=280u, adv 325)
+    # 'f'
     def glyph_f():
-        # Vertical stem x = 100..140, crossbar x = 20..280 at y = 467..504, top hook up to 700
-        sx0, sx1 = 98, 98 + SW
+        sx0 = 98 + int(dW * 0.15)
+        sx1 = sx0 + SW
         bar_top, bar_bot = XH, XH - SH
+        hook_mid = 228 + int(dW * 0.65)
+        hook_r = 292 + int(dW * 0.7)
+        bar_r = 280 + int(dW * 0.65)
+        y_in_join = min(650, ASC + OV - SH - 20)
         outer = [
             (sx0, 0, True),
             (sx0, bar_bot, True),
@@ -780,40 +791,39 @@ def build_glyphs():
             (sx0, bar_top, True),
             (sx0, 595, True),
         ]
-        # Top hook curving right to x = 290, y = 700+OV
         outer.extend(cubic_to_tt_pts(
             (sx0, 595),
             (sx0, ASC + OV),
             (sx0 + 50, ASC + OV),
-            (228, ASC + OV),
+            (hook_mid, ASC + OV),
             steps=4
         ))
         outer.extend([
-            (292, ASC + OV - 6, True),
-            (286, ASC + OV - SH - 4, True),
-            (230, ASC + OV - SH, True),
+            (hook_r, ASC + OV - 6, True),
+            (hook_r - 6, ASC + OV - SH - 4, True),
+            (hook_mid + 2, ASC + OV - SH, True),
         ])
         outer.extend(cubic_to_tt_pts(
-            (230, ASC + OV - SH),
+            (hook_mid + 2, ASC + OV - SH),
             (sx1 + 18, ASC + OV - SH),
-            (sx1, 650),
-            (sx1, 595),
+            (sx1, y_in_join + 20),
+            (sx1, min(595, y_in_join)),
             steps=4
         ))
         outer.extend([
             (sx1, bar_top, True),
-            (280, bar_top, True),
-            (280, bar_bot, True),
+            (bar_r, bar_top, True),
+            (bar_r, bar_bot, True),
             (sx1, bar_bot, True),
             (sx1, 0, True),
         ])
         return [enforce_winding(pt_clean(outer), is_hole=False)]
 
-    add(ord('f'), "f", 325, glyph_f())
+    add(ord('f'), "f", 325 + int(dW * 0.7), glyph_f())
 
-    # 'g' (single-story bowl + descending open hook, w=462u, adv 574)
+    # 'g'
     def glyph_g():
-        x0, x1 = 50, 512
+        x0, x1 = 50, 512 + int(dW * 0.85)
         sx0, sx1 = x1 - SW, x1
         cy = 0.5 * XH
         ry_out = 0.5 * XH + OV
@@ -826,18 +836,18 @@ def build_glyphs():
         ang_top = math.degrees(math.acos(dx_join))
         dx_in = max(-0.98, min(0.98, (sx0 - cx) / rx_in))
         ang_in_top = math.degrees(math.acos(dx_in))
+        cx_tail = 285 + int(dW * 0.45)
 
         outer = []
-        # Bottom open descender tail tip around (x0 + 48, DESC + 52)
         outer.extend(cubic_to_tt_pts(
             (x0 + 42, -135),
             (x0 + 100, DESC - OV),
             (cx + 15, DESC - OV),
-            (285, DESC - OV),
+            (cx_tail, DESC - OV),
             steps=4
         ))
         outer.extend(cubic_to_tt_pts(
-            (285, DESC - OV),
+            (cx_tail, DESC - OV),
             (sx1 - 35, DESC - OV),
             (sx1, -135),
             (sx1, -45),
@@ -857,11 +867,11 @@ def build_glyphs():
             (sx0, -45),
             (sx0, -115),
             (sx0 - 30, DESC - OV + SH),
-            (285, DESC - OV + SH),
+            (cx_tail, DESC - OV + SH),
             steps=4
         ))
         outer.extend(cubic_to_tt_pts(
-            (285, DESC - OV + SH),
+            (cx_tail, DESC - OV + SH),
             (cx + 10, DESC - OV + SH),
             (x0 + 115, DESC - OV + SH),
             (x0 + 68, -108),
@@ -875,24 +885,29 @@ def build_glyphs():
         inner = enforce_winding(pt_clean(inner), is_hole=True)
         return [outer, inner]
 
-    add(ord('g'), "g", 574, glyph_g())
+    add(ord('g'), "g", 574 + int(dW * 0.9), glyph_g())
 
-    # 'h' (w=392u, adv 528)
-    add(ord('h'), "h", 528, make_arch_stem(68, 460, 0, XH, has_ascender=True, y_asc=ASC))
+    # 'h'
+    add(ord('h'), "h", 528 + int(dW * 0.9), make_arch_stem(68, 460 + int(dW * 0.85), 0, XH, has_ascender=True, y_asc=ASC))
 
-    # 'i' (w=40u, adv 192)
+    # 'i'
     def glyph_i():
         x0, x1 = 76, 76 + SW
         stem = rect_contour(x0, 0, x1, XH)
-        dot = rect_contour(x0 - 2, T_ASC - 44, x1 + 2, T_ASC)
+        dot_h = int(44 + dW * 0.72)
+        dot_pad = 2 if dW == 0 else 0
+        dot = rect_contour(x0 - dot_pad, T_ASC - dot_h, x1 + dot_pad, T_ASC)
         return [stem, dot]
 
-    add(ord('i'), "i", 192, glyph_i())
+    add(ord('i'), "i", 192 + int(dW * 0.65), glyph_i())
 
-    # 'j' (w=224u, adv 255)
+    # 'j'
     def glyph_j():
-        sx0, sx1 = 140, 140 + SW
-        dot = rect_contour(sx0 - 2, T_ASC - 44, sx1 + 2, T_ASC)
+        sx0 = 140 + int(dW * 0.55)
+        sx1 = sx0 + SW
+        dot_h = int(44 + dW * 0.72)
+        dot_pad = 2 if dW == 0 else 0
+        dot = rect_contour(sx0 - dot_pad, T_ASC - dot_h, sx1 + dot_pad, T_ASC)
         hook = [
             (sx1, XH, True),
             (sx0, XH, True),
@@ -918,51 +933,33 @@ def build_glyphs():
         ))
         return [enforce_winding(pt_clean(hook), is_hole=False), dot]
 
-    add(ord('j'), "j", 255, glyph_j())
+    add(ord('j'), "j", 255 + int(dW * 0.65), glyph_j())
 
-    # 'k' (w=420u, adv 516)
+    # 'k'
     def glyph_k():
         sx0, sx1 = 62, 62 + SW
-        # Upper arm from (455, XH) to (sx1, 200); lower leg from (210, 275) to (475, 0)
-        # Build cleanly as one unified contour or stem + clean chamfered arm/leg
-        # Let's build ONE continuous non-overlapping CW outline for 'k'!
-        x_top_r = 458
-        x_bot_r = 472
-        # Upper arm slopes: top edge from (x_top_r - 52, XH) -> (sx1, 248); bottom edge from (x_top_r, XH) -> (sx1, 198)
-        # Wait: simpler & exact miter computation!
-        arm_dir = v_norm(sx1 - x_top_r, 208 - XH)
-        leg_dir = v_norm(x_bot_r - 172, 0 - 275)
-        # Left stem + upper/lower diagonal union:
-        # Trace clockwise:
-        # (sx0, 0) -> (sx0, ASC) -> (sx1, ASC) -> (sx1, 248) -> (x_top_r - 52, XH) -> (x_top_r, XH)
-        # -> intersection of arm lower edge with leg upper edge -> (x_bot_r, 0) -> (x_bot_r - 52, 0)
-        # -> intersection of leg lower edge with stem right edge (sx1, 185) -> (sx1, 0)
-        arm_top_a = (x_top_r - 52, XH)
-        arm_bot_a = (x_top_r, XH)
-        # Let arm meet stem at y_arm_top_join = 252
-        t_arm = v_norm(arm_top_a[0] - sx1, arm_top_a[1] - 252)
-        # Parallel bottom edge of arm offset by perpendicular ~40 units
-        arm_n = (t_arm[1], -t_arm[0])  # downward-right normal
-        arm_bot_p = (sx1 + SW * arm_n[0], 252 + SW * arm_n[1])
-        # Where arm_bot meets y = XH:
+        x_top_r = 458 + int(dW * 0.9)
+        x_bot_r = 472 + int(dW * 0.9)
+        arm_w_x = int(SW * 1.3)
+        arm_top_a = (x_top_r - arm_w_x, XH)
+        y_arm_j = 252 + int(dH * 0.45)
+        t_arm = v_norm(arm_top_a[0] - sx1, arm_top_a[1] - y_arm_j)
+        arm_n = (t_arm[1], -t_arm[0])
+        arm_bot_p = (sx1 + SW * arm_n[0], y_arm_j + SW * arm_n[1])
         s_top = (XH - arm_bot_p[1]) / t_arm[1]
         arm_bot_top = (arm_bot_p[0] + s_top * t_arm[0], XH)
 
-        # Leg branches off the lower edge of the arm cleanly to the right of sx1
-        s_crotch = (225 - arm_bot_p[0]) / t_arm[0]
-        crotch_pt = (225, arm_bot_p[1] + s_crotch * t_arm[1])
+        crotch_x = 225 + int(dW * 1.05)
+        s_crotch = (crotch_x - arm_bot_p[0]) / t_arm[0]
+        crotch_pt = (crotch_x, arm_bot_p[1] + s_crotch * t_arm[1])
         t_leg = v_norm(x_bot_r - crotch_pt[0], 0 - crotch_pt[1])
-        leg_n = (-t_leg[1], t_leg[0])  # upward-right normal
+        leg_n = (-t_leg[1], t_leg[0])
         leg_bot_p = (crotch_pt[0] - SW * leg_n[0], crotch_pt[1] - SW * leg_n[1])
-        # Where leg top meets y = 0:
         u_bot_r = (0 - crotch_pt[1]) / t_leg[1]
         leg_r_bot = (crotch_pt[0] + u_bot_r * t_leg[0], 0)
-        # Where leg bot meets y = 0:
         u_bot_l = (0 - leg_bot_p[1]) / t_leg[1]
         leg_l_bot = (leg_bot_p[0] + u_bot_l * t_leg[0], 0)
-        # Where leg bot meets lower edge of arm:
         arm_leg_join = line_intersect(arm_bot_p, t_arm, leg_bot_p, t_leg)[0]
-        # Where lower edge of arm meets stem right edge (x = sx1):
         s_arm_stem = (sx1 - arm_bot_p[0]) / t_arm[0]
         arm_stem_pt = (sx1, arm_bot_p[1] + s_arm_stem * t_arm[1])
 
@@ -970,7 +967,7 @@ def build_glyphs():
             (sx0, 0, True),
             (sx0, ASC, True),
             (sx1, ASC, True),
-            (sx1, 252, True),
+            (sx1, y_arm_j, True),
             arm_top_a + (True,),
             arm_bot_top + (True,),
             crotch_pt + (True,),
@@ -982,38 +979,38 @@ def build_glyphs():
         ]
         return [enforce_winding(pt_clean(outer), is_hole=False)]
 
-    add(ord('k'), "k", 516, glyph_k())
+    add(ord('k'), "k", 516 + int(dW * 0.9), glyph_k())
 
-    # 'l' (w=40u, adv 192)
-    add(ord('l'), "l", 192, [rect_contour(76, 0, 76 + SW, ASC)])
+    # 'l'
+    add(ord('l'), "l", 192 + int(dW * 0.65), [rect_contour(76, 0, 76 + SW, ASC)])
 
-    # 'm' (w=644u, adv 780)
-    add(ord('m'), "m", 780, make_double_arch_m(68, 712, 0, XH))
+    # 'm'
+    add(ord('m'), "m", 780 + int(dW * 1.75), make_double_arch_m(68, 712 + int(dW * 1.65), 0, XH))
 
-    # 'n' (w=392u, adv 528)
-    add(ord('n'), "n", 528, make_arch_stem(68, 460, 0, XH, has_ascender=False))
+    # 'n'
+    add(ord('n'), "n", 528 + int(dW * 0.9), make_arch_stem(68, 460 + int(dW * 0.85), 0, XH, has_ascender=False))
 
-    # 'o' (w=490u, adv 598)
+    # 'o'
     def glyph_o():
-        cx, cy = 299, 0.5 * XH
-        rx_out, ry_out = 246, 0.5 * XH + OV
+        cx, cy = 299 + int(dW * 0.45), 0.5 * XH
+        rx_out, ry_out = 246 + int(dW * 0.45), 0.5 * XH + OV
         return [
             ellipse_contour(cx, cy, rx_out, ry_out, is_hole=False),
             ellipse_contour(cx, cy, rx_out - SW, ry_out - SH, is_hole=True),
         ]
 
-    add(ord('o'), "o", 598, glyph_o())
+    add(ord('o'), "o", 598 + int(dW * 0.9), glyph_o())
 
-    # 'p' (w=462u, adv 574)
-    add(ord('p'), "p", 574, make_round_bowl_with_stem(62, 524, DESC, XH, 0, XH, 'left'))
+    # 'p'
+    add(ord('p'), "p", 574 + int(dW * 0.9), make_round_bowl_with_stem(62, 524 + int(dW * 0.85), DESC, XH, 0, XH, 'left'))
 
-    # 'q' (w=462u, adv 574)
-    add(ord('q'), "q", 574, make_round_bowl_with_stem(50, 512, DESC, XH, 0, XH, 'right'))
+    # 'q'
+    add(ord('q'), "q", 574 + int(dW * 0.9), make_round_bowl_with_stem(50, 512 + int(dW * 0.85), DESC, XH, 0, XH, 'right'))
 
-    # 'r' (w=224u, adv 305)
+    # 'r'
     def glyph_r():
         sx0, sx1 = 68, 68 + SW
-        rx1 = 292
+        rx1 = 292 + int(dW * 0.7)
         outer = [
             (sx0, 0, True),
             (sx0, XH, True),
@@ -1040,36 +1037,39 @@ def build_glyphs():
         outer.append((sx1, 0, True))
         return [enforce_winding(pt_clean(outer), is_hole=False)]
 
-    add(ord('r'), "r", 305, glyph_r())
+    add(ord('r'), "r", 305 + int(dW * 0.7), glyph_r())
 
-    # 's' (w=392u, adv 492)
+    # 's'
     def glyph_s():
-        x0, x1 = 50, 442
+        x0, x1 = 50, 442 + int(dW * 0.85)
         cx = 0.5 * (x0 + x1)
-        # Centerline of 's' spine: smooth S curve from upper right (418, 435) -> (cx, 504-8) -> (x0+35, 375)
-        # -> (cx, 255) -> (x1-32, 132) -> (cx, 12) -> (x0+20, 62)
-        c1 = ((x1 - 24, 428), (x1 - 65, XH + OV - HSH), (cx + 45, XH + OV - HSH), (cx - 5, XH + OV - HSH))
-        c2 = ((cx - 5, XH + OV - HSH), (x0 + 48, XH + OV - HSH), (x0 + 26, 440), (x0 + 26, 378))
-        c3 = ((x0 + 26, 378), (x0 + 26, 295), (cx - 35, 278), (cx + 8, 256))
-        c4 = ((cx + 8, 256), (cx + 62, 232), (x1 - 22, 212), (x1 - 22, 125))
-        c5 = ((x1 - 22, 125), (x1 - 22, 42), (x1 - 65, -OV + HSH), (cx + 4, -OV + HSH))
-        c6 = ((cx + 4, -OV + HSH), (x0 + 62, -OV + HSH), (x0 + 26, 25), (x0 + 16, 66))
+        x_l = x0 + HSW + 6
+        x_r = x1 - HSW - 2
+        c1 = ((x1 - HSW - 4, 428), (x1 - HSW - 45, XH + OV - HSH), (cx + 45, XH + OV - HSH), (cx - 5, XH + OV - HSH))
+        c2 = ((cx - 5, XH + OV - HSH), (x_l + 22, XH + OV - HSH), (x_l, 440), (x_l, 378))
+        c3 = ((x_l, 378), (x_l, 295), (cx - 35, 278), (cx + 8, 256))
+        c4 = ((cx + 8, 256), (cx + 62, 232), (x_r, 212), (x_r, 125))
+        c5 = ((x_r, 125), (x_r, 42), (x1 - HSW - 45, -OV + HSH), (cx + 4, -OV + HSH))
+        c6 = ((cx + 4, -OV + HSH), (x0 + HSW + 42, -OV + HSH), (x0 + HSW + 6, 25), (x0 + HSW - 4, 66))
         return [stroke_cubic_chain([c1, c2, c3, c4, c5, c6], hwx=HSW, hwy=HSH, samples_per_seg=6)]
 
-    add(ord('s'), "s", 492, glyph_s())
+    add(ord('s'), "s", 492 + int(dW * 0.85), glyph_s())
 
-    # 't' (w=280u, adv 338)
+    # 't'
     def glyph_t():
-        sx0, sx1 = 92, 92 + SW
+        sx0 = 92 + int(dW * 0.15)
+        sx1 = sx0 + SW
         bar_top, bar_bot = XH, XH - SH
-        rx_tip = 298
+        bar_r = 286 + int(dW * 0.65)
+        rx_tip = 298 + int(dW * 0.65)
+        hook_mid = 235 + int(dW * 0.55)
         outer = [
             (sx0, bar_top, True),
             (sx0, T_ASC, True),
             (sx1, T_ASC, True),
             (sx1, bar_top, True),
-            (286, bar_top, True),
-            (286, bar_bot, True),
+            (bar_r, bar_top, True),
+            (bar_r, bar_bot, True),
             (sx1, bar_bot, True),
             (sx1, 92, True),
         ]
@@ -1077,16 +1077,16 @@ def build_glyphs():
             (sx1, 92),
             (sx1, 25),
             (sx1 + 25, -OV + SH),
-            (235, -OV + SH),
+            (hook_mid, -OV + SH),
             steps=4
         ))
         outer.extend([
             (rx_tip, -OV + SH + 4, True),
             (rx_tip, -OV + 6, True),
-            (235, -OV, True),
+            (hook_mid, -OV, True),
         ])
         outer.extend(cubic_to_tt_pts(
-            (235, -OV),
+            (hook_mid, -OV),
             (sx0 + 25, -OV),
             (sx0, 28),
             (sx0, 92),
@@ -1099,19 +1099,17 @@ def build_glyphs():
         ])
         return [enforce_winding(pt_clean(outer), is_hole=False)]
 
-    add(ord('t'), "t", 338, glyph_t())
+    add(ord('t'), "t", 338 + int(dW * 0.7), glyph_t())
 
-    # 'u' (w=392u, adv 528)
-    add(ord('u'), "u", 528, make_u(68, 460, 0, XH))
+    # 'u'
+    add(ord('u'), "u", 528 + int(dW * 0.9), make_u(68, 460 + int(dW * 0.85), 0, XH))
 
-    # 'v' (w=476u, adv 524)
+    # 'v'
     def glyph_v():
-        x0, x1 = 24, 500
+        x0, x1 = 24, 500 + int(dW * 0.85)
         cx = 0.5 * (x0 + x1)
-        # Flat vertex at bottom (cx-20..cx+20, 0)
-        # Slope of left outer edge: from (x0, XH) to (cx-20, 0)
-        tx, ty = v_norm(cx - 20 - x0, -XH)
-        # horizontal slice thickness of diagonal stem = SW / |ty|
+        vw = SW * 0.50
+        tx, ty = v_norm(cx - vw - x0, -XH)
         h_slice = SW / abs(ty)
         outer = [
             (x0, XH, True),
@@ -1119,50 +1117,46 @@ def build_glyphs():
             (cx, h_slice * 0.65, True),
             (x1 - h_slice, XH, True),
             (x1, XH, True),
-            (cx + 20, 0, True),
-            (cx - 20, 0, True),
+            (cx + vw, 0, True),
+            (cx - vw, 0, True),
         ]
         return [enforce_winding(pt_clean(outer), is_hole=False)]
 
-    add(ord('v'), "v", 524, glyph_v())
+    add(ord('v'), "v", 524 + int(dW * 0.85), glyph_v())
 
-    # 'w' (w=672u, adv 724)
+    # 'w'
     def glyph_w():
-        x0, x1 = 26, 698
+        x0, x1 = 26, 698 + int(dW * 1.55)
         cx = 0.5 * (x0 + x1)
         vx1 = x0 + 0.25 * (x1 - x0)
         vx2 = x0 + 0.75 * (x1 - x0)
-        # Clean diagonal W with flat bottom vertices and flat center apex at XH
-        t1 = v_norm(vx1 - 18 - x0, -XH)
+        vw = SW * 0.475
+        t1 = v_norm(vx1 - vw - x0, -XH)
         hs = SW / abs(t1[1])
         outer = [
             (x0, XH, True),
             (x0 + hs, XH, True),
             (vx1, hs * 0.68, True),
-            (cx - 18, XH, True),
-            (cx + 18, XH, True),
+            (cx - vw, XH, True),
+            (cx + vw, XH, True),
             (vx2, hs * 0.68, True),
             (x1 - hs, XH, True),
             (x1, XH, True),
-            (vx2 + 19, 0, True),
-            (vx2 - 19, 0, True),
+            (vx2 + vw, 0, True),
+            (vx2 - vw, 0, True),
             (cx, XH - hs * 0.68, True),
-            (vx1 + 19, 0, True),
-            (vx1 - 19, 0, True),
+            (vx1 + vw, 0, True),
+            (vx1 - vw, 0, True),
         ]
         return [enforce_winding(pt_clean(outer), is_hole=False)]
 
-    add(ord('w'), "w", 724, glyph_w())
+    add(ord('w'), "w", 724 + int(dW * 1.6), glyph_w())
 
-    # 'x' (w=448u, adv 510)
+    # 'x'
     def glyph_x():
-        x0, x1 = 31, 479
-        cx, cy = 0.5 * (x0 + x1), 0.5 * XH
-        tx, ty = v_norm(x1 - x0 - 40, XH)
+        x0, x1 = 31, 479 + int(dW * 0.85)
+        tx, ty = v_norm(x1 - x0 - SW, XH)
         hs = SW / abs(ty)
-        # Compute exact crossing of two diagonal bands cleanly as one 12-point contour
-        # Band 1 (down-right): (x0, XH)..(x0+hs, XH) down to (x1-hs, 0)..(x1, 0)
-        # Band 2 (up-right): (x0, 0)..(x0+hs, 0) up to (x1-hs, XH)..(x1, XH)
         d_dr = (x1 - hs - x0, -XH)
         d_ur = (x1 - hs - x0, XH)
         top_cross = line_intersect((x0 + hs, XH), d_dr, (x0, 0), d_ur)[0]
@@ -1185,27 +1179,20 @@ def build_glyphs():
         ]
         return [enforce_winding(pt_clean(outer), is_hole=False)]
 
-    add(ord('x'), "x", 510, glyph_x())
+    add(ord('x'), "x", 510 + int(dW * 0.85), glyph_x())
 
-    # 'y' (w=476u, adv 524)
+    # 'y'
     def glyph_y():
-        x0, x1 = 24, 500
+        x0, x1 = 24, 500 + int(dW * 0.85)
         cx = 0.5 * (x0 + x1)
-        # V meeting near baseline (cx, 15), right leg continues straight down along diagonal to -130 then hooks left to DESC
-        t_r = v_norm(cx - 12 - x1, -XH)  # down-left vector
+        t_r = v_norm(cx - 12 - x1, -XH)
         hs = SW / abs(t_r[1])
-        # Left arm outer from (x0, XH) -> (cx-18, 0), inner from (x0+hs, XH) -> apex
-        # Right leg outer from (x1, XH) -> along t_r to y = -125
-        # Inner edge of right leg: parallel to t_r passing through (x1 - hs, XH)
-        crotch = line_intersect((x0 + hs, XH), (cx - 18 - x0, -XH), (x1 - hs, XH), t_r)[0]
-        # Where outer edge of right leg hits y = -110:
+        crotch = line_intersect((x0 + hs, XH), (cx - SW * 0.45 - x0, -XH), (x1 - hs, XH), t_r)[0]
         s_end = (-110 - XH) / t_r[1]
         p_out_hook = (x1 + s_end * t_r[0], -110)
-        # Where inner edge of right leg hits y = -95:
         s_in_end = (-95 - XH) / t_r[1]
         p_in_hook = (x1 - hs + s_in_end * t_r[0], -95)
-        # Where left arm outer edge hits right leg inner edge:
-        l_join = line_intersect((x0, XH), (cx - 18 - x0, -XH), (x1 - hs, XH), t_r)[0]
+        l_join = line_intersect((x0, XH), (cx - SW * 0.45 - x0, -XH), (x1 - hs, XH), t_r)[0]
 
         outer = [
             (x0, XH, True),
@@ -1236,15 +1223,13 @@ def build_glyphs():
         outer.append(l_join + (True,))
         return [enforce_winding(pt_clean(outer), is_hole=False)]
 
-    add(ord('y'), "y", 524, glyph_y())
+    add(ord('y'), "y", 524 + int(dW * 0.85), glyph_y())
 
-    # 'z' (w=364u, adv 460)
+    # 'z'
     def glyph_z():
-        x0, x1 = 48, 412
-        # Clean top bar (XH-SH..XH), diagonal, bottom bar (0..SH)
+        x0, x1 = 48, 412 + int(dW * 0.8)
         t_diag = v_norm(x0 - x1, -(XH - SH))
         hs = SW / abs(t_diag[1])
-        # Diagonal goes from (x1 - hs, XH - SH) .. (x1, XH - SH) to (x0, SH) .. (x0 + hs, SH)
         outer = [
             (x0, XH, True),
             (x1, XH, True),
@@ -1259,25 +1244,26 @@ def build_glyphs():
         ]
         return [enforce_winding(pt_clean(outer), is_hole=False)]
 
-    add(ord('z'), "z", 460, glyph_z())
+    add(ord('z'), "z", 460 + int(dW * 0.85), glyph_z())
 
     # --------------------------------------------------------------------------
-    # Numerals 0-9 (cap height 700, matched to reference pixel shapes)
+    # Numerals 0-9
     # --------------------------------------------------------------------------
-    # '0' (w=504u, adv 605)
+    # '0'
     def glyph_0():
-        cx, cy = 302.5, 0.5 * CAP
-        rx_out, ry_out = 252, 0.5 * CAP + OV
+        cx, cy = 302.5 + int(dW * 0.45), 0.5 * CAP
+        rx_out, ry_out = 252 + int(dW * 0.45), 0.5 * CAP + OV
         return [
             ellipse_contour(cx, cy, rx_out, ry_out, is_hole=False),
             ellipse_contour(cx, cy, rx_out - SW, ry_out - SH, is_hole=True),
         ]
 
-    add(ord('0'), "zero", 605, glyph_0())
+    add(ord('0'), "zero", 605 + int(dW * 0.9), glyph_0())
 
-    # '1' (w=196u, adv 355)
+    # '1'
     def glyph_1():
-        sx0, sx1 = 198, 198 + SW
+        sx0 = 198 + int(dW * 0.45)
+        sx1 = sx0 + SW
         dx, dy = -152, -148
         tx, ty = v_norm(dx, dy)
         nx, ny = -ty, tx
@@ -1296,14 +1282,13 @@ def build_glyphs():
         ]
         return [enforce_winding(pt_clean(outer), is_hole=False)]
 
-    add(ord('1'), "one", 355, glyph_1())
+    add(ord('1'), "one", 355 + int(dW * 0.75), glyph_1())
 
-    # '2' (w=448u, adv 570)
+    # '2'
     def glyph_2():
-        x0, x1 = 61, 509
+        x0, x1 = 61, 509 + int(dW * 0.8)
         cx = 0.5 * (x0 + x1)
         y_join = 492
-        # Iterative exact hs for diagonal from (x0, SH) to (x1 - hs, y_join)
         hs_exact = 53.0
         for _ in range(4):
             t_d = v_norm((x1 - hs_exact) - x0, y_join - SH)
@@ -1315,7 +1300,6 @@ def build_glyphs():
             (x0, SH, True),
             (x_top_in, y_join, True),
         ]
-        # Inner upper arch from (x_top_in, y_join) -> (x1 - SW, 558) -> top -> (x0 + 58, 542)
         outer.extend(cubic_to_tt_pts(
             (x_top_in, y_join),
             (x_top_in + 18, 522),
@@ -1332,13 +1316,12 @@ def build_glyphs():
         ))
         outer.extend(cubic_to_tt_pts(
             (cx, CAP + OV - SH),
-            (x0 + 95, CAP + OV - SH),
-            (x0 + 62, 608),
-            (x0 + 58, 542),
+            (x0 + 55 + SW, CAP + OV - SH),
+            (x0 + 22 + SW, 608),
+            (x0 + 18 + SW, 542),
             steps=4
         ))
         outer.append((x0 + 18, 542, True))
-        # Outer upper arch from (x0 + 18, 542) -> top -> (x1, 565) -> (x1, y_join)
         outer.extend(cubic_to_tt_pts(
             (x0 + 18, 542),
             (x0 + 22, 625),
@@ -1360,7 +1343,6 @@ def build_glyphs():
             (x1, y_join),
             steps=2
         ))
-        # Straight diagonal down to (x0 + hs_exact, SH), then flat base
         outer.extend([
             (x0 + hs_exact, SH, True),
             (x1, SH, True),
@@ -1368,17 +1350,17 @@ def build_glyphs():
         ])
         return [enforce_winding(pt_clean(outer), is_hole=False)]
 
-    add(ord('2'), "two", 570, glyph_2())
+    add(ord('2'), "two", 570 + int(dW * 0.85), glyph_2())
 
-    # '3' (w=476u, adv 580)
+    # '3'
     def glyph_3():
-        x0, x1 = 52, 528
+        x0, x1 = 52, 528 + int(dW * 0.85)
         cx = 0.5 * (x0 + x1)
         waist_y = 378
+        x_waist_in = cx - int(58 + dW * 0.22)
         outer = [
             (x0 + 36, 565, True),
         ]
-        # Top outer arch
         outer.extend(cubic_to_tt_pts(
             (x0 + 36, 565),
             (x0 + 75, CAP + OV),
@@ -1400,7 +1382,6 @@ def build_glyphs():
             (cx + 42, waist_y + 6),
             steps=4
         ))
-        # Waist pinch into lower outer bowl
         outer.extend(cubic_to_tt_pts(
             (cx + 42, waist_y + 6),
             (x1 - 45, waist_y - 12),
@@ -1422,18 +1403,17 @@ def build_glyphs():
             (x0 + 6, 108),
             steps=4
         ))
-        outer.append((x0 + 44, 120, True))
-        # Lower inner curve back to waist
+        outer.append((x0 + 4 + SW, 120, True))
         outer.extend(cubic_to_tt_pts(
-            (x0 + 44, 120),
-            (x0 + 65, 62),
-            (x0 + 95, SH - OV),
+            (x0 + 4 + SW, 120),
+            (x0 + 25 + SW, 62),
+            (x0 + 55 + SW, SH - OV),
             (cx, SH - OV),
             steps=4
         ))
         outer.extend(cubic_to_tt_pts(
             (cx, SH - OV),
-            (x1 - 92, SH - OV),
+            (x1 - 52 - SW, SH - OV),
             (x1 - SW, 85),
             (x1 - SW, 195),
             steps=4
@@ -1441,17 +1421,16 @@ def build_glyphs():
         outer.extend(cubic_to_tt_pts(
             (x1 - SW, 195),
             (x1 - SW, 308),
-            (x1 - 92, waist_y - HSH),
-            (cx - 58, waist_y - HSH),
+            (x1 - 52 - SW, waist_y - HSH),
+            (x_waist_in, waist_y - HSH),
             steps=4
         ))
         outer.extend([
-            (cx - 58, waist_y + HSH, True),
+            (x_waist_in, waist_y + HSH, True),
         ])
-        # Upper inner curve back to start tip
         outer.extend(cubic_to_tt_pts(
-            (cx - 58, waist_y + HSH),
-            (x1 - 95, waist_y + HSH),
+            (x_waist_in, waist_y + HSH),
+            (x1 - 55 - SW, waist_y + HSH),
             (x1 - 12 - SW, 455),
             (x1 - 12 - SW, 535),
             steps=4
@@ -1459,46 +1438,34 @@ def build_glyphs():
         outer.extend(cubic_to_tt_pts(
             (x1 - 12 - SW, 535),
             (x1 - 12 - SW, 610),
-            (x1 - 85, CAP + OV - SH),
+            (x1 - 45 - SW, CAP + OV - SH),
             (cx + 12, CAP + OV - SH),
             steps=4
         ))
         outer.extend(cubic_to_tt_pts(
             (cx + 12, CAP + OV - SH),
-            (x0 + 100, CAP + OV - SH),
-            (x0 + 82, 608),
-            (x0 + 70, 550),
+            (x0 + 60 + SW, CAP + OV - SH),
+            (x0 + 42 + SW, 608),
+            (x0 + 30 + SW, 550),
             steps=4
         ))
         return [enforce_winding(pt_clean(outer), is_hole=False)]
 
-    add(ord('3'), "three", 580, glyph_3())
+    add(ord('3'), "three", 580 + int(dW * 0.9), glyph_3())
 
-    # '4' (w=504u, adv 590, closed triangle counter)
+    # '4'
     def glyph_4():
-        x0, x1 = 43, 547
-        sx0, sx1 = 382, 382 + SW
+        x0, x1 = 43, 547 + int(dW * 0.85)
+        sx0 = 382 + int(dW * 0.65)
+        sx1 = sx0 + SW
         bar_bot = 198
         bar_top = bar_bot + SH
-        # Diagonal left edge from (sx0, CAP) down-left to (x0, bar_bot)
-        # Diagonal inner edge parallel to outer edge offset right by SW/sin(theta)
-        t_d = v_norm(x0 - sx0, bar_bot - CAP)
-        hs = SW / abs(t_d[1])
-        # Inner triangle vertices:
-        # Right vertical wall: x = sx0
-        # Bottom horizontal wall: y = bar_top
-        # Left slanted wall: line starting at (sx0 - 4, CAP - 58) with direction t_d?
-        # Even better: outer left slant passes through (x0, bar_bot) to (sx0 - 15, CAP),
-        # so inner slant is shifted right by hs!
         p_slant_top = (sx0 - 14, CAP)
         p_slant_bot = (x0, bar_bot)
         t_s = v_norm(p_slant_bot[0] - p_slant_top[0], p_slant_bot[1] - p_slant_top[1])
         hs_s = SW / abs(t_s[1])
-        # Inner slant line passes through (p_slant_top[0] + hs_s, CAP):
-        # Intersection with x = sx0:
         s_top = (sx0 - (p_slant_top[0] + hs_s)) / t_s[0]
         tri_top = (sx0, CAP + s_top * t_s[1])
-        # Intersection with y = bar_top:
         s_bot = (bar_top - CAP) / t_s[1]
         tri_bot_l = (p_slant_top[0] + hs_s + s_bot * t_s[0], bar_top)
 
@@ -1525,20 +1492,14 @@ def build_glyphs():
             enforce_winding(pt_clean(inner), is_hole=True),
         ]
 
-    add(ord('4'), "four", 590, glyph_4())
+    add(ord('4'), "four", 590 + int(dW * 0.9), glyph_4())
 
-    # '5' (w=476u, adv 580)
+    # '5'
     def glyph_5():
-        x0, x1 = 52, 528
+        x0, x1 = 52, 528 + int(dW * 0.85)
         sx0, sx1 = 92, 92 + SW
         cx = 0.5 * (sx0 + x1)
-        bowl_top = 442
-        outer = [
-            (x0 + 6, 108, True),
-            (x0 + 44, 122, True),
-        ]
-        # Inner bottom arch up to bowl inner top, then down left stem?
-        # Wait: trace outer clockwise starting from top-left (sx0, CAP)
+        bowl_top = 442 + int(dH * 0.35)
         outer = [
             (sx0, CAP, True),
             (x1 - 28, CAP, True),
@@ -1546,7 +1507,6 @@ def build_glyphs():
             (sx1, CAP - SH, True),
             (sx1, 405, True),
         ]
-        # Join to upper bowl outer curve
         outer.extend(cubic_to_tt_pts(
             (sx1, 405),
             (sx1 + 48, bowl_top + OV),
@@ -1575,17 +1535,17 @@ def build_glyphs():
             (x0 + 8, 108),
             steps=4
         ))
-        outer.append((x0 + 44, 122, True))
+        outer.append((x0 + 4 + SW, 122, True))
         outer.extend(cubic_to_tt_pts(
-            (x0 + 44, 122),
-            (x0 + 65, 62),
-            (x0 + 95, SH - OV),
+            (x0 + 4 + SW, 122),
+            (x0 + 25 + SW, 62),
+            (x0 + 55 + SW, SH - OV),
             (cx, SH - OV),
             steps=4
         ))
         outer.extend(cubic_to_tt_pts(
             (cx, SH - OV),
-            (x1 - 85, SH - OV),
+            (x1 - 45 - SW, SH - OV),
             (x1 - SW, 102),
             (x1 - SW, 225),
             steps=4
@@ -1593,7 +1553,7 @@ def build_glyphs():
         outer.extend(cubic_to_tt_pts(
             (x1 - SW, 225),
             (x1 - SW, 342),
-            (x1 - 85, bowl_top + OV - SH),
+            (x1 - 45 - SW, bowl_top + OV - SH),
             (cx + 12, bowl_top + OV - SH),
             steps=4
         ))
@@ -1609,20 +1569,20 @@ def build_glyphs():
         ])
         return [enforce_winding(pt_clean(outer), is_hole=False)]
 
-    add(ord('5'), "five", 580, glyph_5())
+    add(ord('5'), "five", 580 + int(dW * 0.9), glyph_5())
 
-    # '6' (w=476u, adv 580)
+    # '6'
     def glyph_6():
-        x0, x1 = 52, 528
+        x0, x1 = 52, 528 + int(dW * 0.85)
         cx = 0.5 * (x0 + x1)
-        bowl_top = 432
+        bowl_top = 432 + int(dH * 0.4)
         cy_b = 0.5 * bowl_top
         rx_out, ry_out = 0.5 * (x1 - x0), 0.5 * bowl_top + OV
         rx_in, ry_in = rx_out - SW, ry_out - SH
 
-        # Trace outer contour: top right open terminal -> over top -> down left spine -> around lower bowl -> up right -> into bowl top join!
+        x_tip_in = x1 - 16 - SW
         outer = [
-            (x1 - 56, 565, True),
+            (x_tip_in, 565, True),
             (x1 - 18, 578, True),
         ]
         outer.extend(cubic_to_tt_pts(
@@ -1639,9 +1599,7 @@ def build_glyphs():
             (x0, cy_b),
             steps=5
         ))
-        # Bottom half + right side + top of lower bowl to left spine join
         outer.extend(ellipse_arc_tt_pts(cx, cy_b, rx_out, ry_out, 180.0, 490.0, 38.0))
-        # At ~130 deg on lower bowl outer, blend cleanly back into inner left wall!
         outer.extend(cubic_to_tt_pts(
             (cx + rx_out * math.cos(math.radians(130.0)), cy_b + ry_out * math.sin(math.radians(130.0))),
             (x0 + SW + 35, 368),
@@ -1659,8 +1617,8 @@ def build_glyphs():
         outer.extend(cubic_to_tt_pts(
             (cx + 5, CAP + OV - SH),
             (cx + 42, CAP + OV - SH),
-            (x1 - 75, CAP + OV - SH),
-            (x1 - 56, 565),
+            (x_tip_in - 18, CAP + OV - SH),
+            (x_tip_in, 565),
             steps=4
         ))
         outer = enforce_winding(pt_clean(outer), is_hole=False)
@@ -1668,12 +1626,12 @@ def build_glyphs():
         inner = ellipse_contour(cx, cy_b, rx_in, ry_in, is_hole=True)
         return [outer, inner]
 
-    add(ord('6'), "six", 580, glyph_6())
+    add(ord('6'), "six", 580 + int(dW * 0.9), glyph_6())
 
-    # '7' (w=448u, adv 545)
+    # '7'
     def glyph_7():
-        x0, x1 = 48, 496
-        x_bot = 152
+        x0, x1 = 48, 496 + int(dW * 0.8)
+        x_bot = 152 + int(dW * 0.15)
         t_d = v_norm(x_bot - x1, -(CAP - SH))
         hs = SW / abs(t_d[1])
         outer = [
@@ -1687,21 +1645,19 @@ def build_glyphs():
         ]
         return [enforce_winding(pt_clean(outer), is_hole=False)]
 
-    add(ord('7'), "seven", 545, glyph_7())
+    add(ord('7'), "seven", 545 + int(dW * 0.85), glyph_7())
 
-    # '8' (w=448u, adv 575)
+    # '8'
     def glyph_8():
-        x0, x1 = 63, 511
+        x0, x1 = 63, 511 + int(dW * 0.85)
         cx = 0.5 * (x0 + x1)
         waist_y = 372
         rx_u = 0.5 * (x1 - x0) - 22
         rx_l = 0.5 * (x1 - x0)
-        w_out = 118
+        w_out = 118 + int(dW * 0.65)
         top_cy = 536
         bot_cy = 186
 
-        # Trace outer perimeter passing explicitly through side extrema (cx +/- rx_u, top_cy)
-        # and (cx +/- rx_l, bot_cy) so side walls maintain full SW=40 thickness!
         outer = []
         outer.extend(cubic_to_tt_pts(
             (cx - w_out, waist_y),
@@ -1761,58 +1717,49 @@ def build_glyphs():
         ))
         outer = enforce_winding(pt_clean(outer), is_hole=False)
 
-        # Upper inner eye (CCW): bounded cleanly above waist_y + HSH
         top_ry = (CAP + OV - SH) - top_cy
         top_in = ellipse_contour(cx, top_cy, rx_u - SW, top_ry, is_hole=True)
-        # Lower inner eye (CCW): bounded cleanly below waist_y - HSH
         bot_ry = bot_cy - (SH - OV)
         bot_in = ellipse_contour(cx, bot_cy, rx_l - SW, bot_ry, is_hole=True)
         return [outer, top_in, bot_in]
 
-    add(ord('8'), "eight", 575, glyph_8())
+    add(ord('8'), "eight", 575 + int(dW * 0.9), glyph_8())
 
-    # '9' (w=476u, adv 580) - 180-deg rotation of '6'!
+    # '9' - 180-deg rotation of '6'
     def glyph_9():
         c6 = glyph_6()
-        cx, cy = 290, 0.5 * CAP
+        cx, cy = 290 + int(dW * 0.425), 0.5 * CAP
         out = []
         for idx, c in enumerate(c6):
             rot = [(2 * cx - x, 2 * cy - y, on) for x, y, on in c]
             out.append(enforce_winding(pt_clean(rot), is_hole=(idx > 0)))
         return out
 
-    add(ord('9'), "nine", 580, glyph_9())
+    add(ord('9'), "nine", 580 + int(dW * 0.9), glyph_9())
 
     # --------------------------------------------------------------------------
-    # Uppercase A-Z (cap height 700, matched to 'T' width & stroke weight)
+    # Uppercase A-Z
     # --------------------------------------------------------------------------
     # 'A'
     def glyph_A():
-        x0, x1 = 22, 598
+        x0, x1 = 22, 598 + int(dW * 0.85)
         cx = 0.5 * (x0 + x1)
-        bar_bot, bar_top = 200, 200 + SH
-        t_l = v_norm(cx - 19 - x0, CAP)
+        vw = SW * 0.48
+        bar_bot = 200
+        bar_top = bar_bot + SH
+        t_l = v_norm(cx - vw - x0, CAP)
         hs = SW / abs(t_l[1])
-        # Inner triangle apex
         apex_in = line_intersect((x0 + hs, 0), t_l, (x1 - hs, 0), (-t_l[0], t_l[1]))[0]
-        # Inner triangle bottom-left and bottom-right at y = bar_top
         s_bl = bar_top / t_l[1]
         tri_l = (x0 + hs + s_bl * t_l[0], bar_top)
         tri_r = (2 * cx - tri_l[0], bar_top)
-        # Bar ends at outer legs at y = bar_bot
-        s_ol = bar_bot / t_l[1]
-        out_l = (x0 + s_ol * t_l[0], bar_bot)
-        out_r = (2 * cx - out_l[0], bar_bot)
-        # Wait: make 1 outer contour around A legs + crossbar? No, crossbar is inside legs!
-        # So outer contour goes: (x0, 0) -> (cx-19, CAP) -> (cx+19, CAP) -> (x1, 0) -> (x1-hs, 0) -> (2*cx - (x0+hs+...))
-        # WAIT: the bottom half below crossbar is an arch! So outer contour traces BOTH legs & bottom of crossbar!
         s_il = bar_bot / t_l[1]
         bot_in_l = (x0 + hs + s_il * t_l[0], bar_bot)
         bot_in_r = (2 * cx - bot_in_l[0], bar_bot)
         outer = [
             (x0, 0, True),
-            (cx - 19, CAP, True),
-            (cx + 19, CAP, True),
+            (cx - vw, CAP, True),
+            (cx + vw, CAP, True),
             (x1, 0, True),
             (x1 - hs, 0, True),
             bot_in_r + (True,),
@@ -1829,21 +1776,23 @@ def build_glyphs():
             enforce_winding(pt_clean(inner), is_hole=True),
         ]
 
-    add(ord('A'), "A", 620, glyph_A())
+    add(ord('A'), "A", 620 + int(dW * 0.9), glyph_A())
 
     # 'B'
     def glyph_B():
         x0, sx1 = 76, 76 + SW
         mid_y = 372
-        rx_u = 390
-        rx_l = 425
+        rx_u = 390 + int(dW * 0.85)
+        rx_l = 425 + int(dW * 0.85)
+        sh_u = 285 + int(dW * 0.4)
+        sh_l = 305 + int(dW * 0.4)
         outer = [
             (x0, 0, True),
             (x0, CAP, True),
-            (285, CAP, True),
+            (sh_u, CAP, True),
         ]
         outer.extend(cubic_to_tt_pts(
-            (285, CAP),
+            (sh_u, CAP),
             (rx_u + 55, CAP),
             (rx_u + 68, mid_y + 165),
             (rx_u + 68, mid_y + 92),
@@ -1853,11 +1802,11 @@ def build_glyphs():
             (rx_u + 68, mid_y + 92),
             (rx_u + 68, mid_y + 20),
             (rx_u + 12, mid_y + 5),
-            (360, mid_y),
+            (360 + int(dW * 0.5), mid_y),
             steps=4
         ))
         outer.extend(cubic_to_tt_pts(
-            (360, mid_y),
+            (360 + int(dW * 0.5), mid_y),
             (rx_l + 30, mid_y - 5),
             (rx_l + 85, mid_y - 55),
             (rx_l + 85, 178),
@@ -1867,19 +1816,18 @@ def build_glyphs():
             (rx_l + 85, 178),
             (rx_l + 85, 45),
             (rx_l + 35, 0),
-            (305, 0),
+            (sh_l, 0),
             steps=4
         ))
         outer = enforce_winding(pt_clean(outer), is_hole=False)
 
-        # Upper bowl hole
         top_h = [
             (sx1, mid_y + HSH, True),
             (sx1, CAP - SH, True),
-            (285, CAP - SH, True),
+            (sh_u, CAP - SH, True),
         ]
         top_h.extend(cubic_to_tt_pts(
-            (285, CAP - SH),
+            (sh_u, CAP - SH),
             (rx_u + 18, CAP - SH),
             (rx_u + 68 - SW, mid_y + 150),
             (rx_u + 68 - SW, mid_y + 92),
@@ -1889,19 +1837,18 @@ def build_glyphs():
             (rx_u + 68 - SW, mid_y + 92),
             (rx_u + 68 - SW, mid_y + HSH + 12),
             (rx_u, mid_y + HSH),
-            (295, mid_y + HSH),
+            (295 + int(dW * 0.4), mid_y + HSH),
             steps=4
         ))
         top_h = enforce_winding(pt_clean(top_h), is_hole=True)
 
-        # Lower bowl hole
         bot_h = [
             (sx1, SH, True),
             (sx1, mid_y - HSH, True),
-            (305, mid_y - HSH, True),
+            (sh_l, mid_y - HSH, True),
         ]
         bot_h.extend(cubic_to_tt_pts(
-            (305, mid_y - HSH),
+            (sh_l, mid_y - HSH),
             (rx_l + 10, mid_y - HSH),
             (rx_l + 85 - SW, mid_y - 68),
             (rx_l + 85 - SW, 178),
@@ -1911,18 +1858,18 @@ def build_glyphs():
             (rx_l + 85 - SW, 178),
             (rx_l + 85 - SW, 65),
             (rx_l + 10, SH),
-            (305, SH),
+            (sh_l, SH),
             steps=4
         ))
         bot_h = enforce_winding(pt_clean(bot_h), is_hole=True)
         return [outer, top_h, bot_h]
 
-    add(ord('B'), "B", 575, glyph_B())
+    add(ord('B'), "B", 575 + int(dW * 0.9), glyph_B())
 
     # 'C'
     def glyph_C():
-        cx, cy = 382, 0.5 * CAP
-        rx_out, ry_out = 332, 0.5 * CAP + OV
+        cx, cy = 382 + int(dW * 0.42), 0.5 * CAP
+        rx_out, ry_out = 332 + int(dW * 0.42), 0.5 * CAP + OV
         rx_in, ry_in = rx_out - SW, ry_out - SH
         outer = ellipse_arc_tt_pts(cx, cy, rx_out, ry_out, 36.0, 324.0, 36.0)
         outer.append((cx + rx_out * math.cos(math.radians(324.0)),
@@ -1936,28 +1883,30 @@ def build_glyphs():
                       cy + ry_out * math.sin(math.radians(36.0)), True))
         return [enforce_winding(pt_clean(outer), is_hole=False)]
 
-    add(ord('C'), "C", 685, glyph_C())
+    add(ord('C'), "C", 685 + int(dW * 0.85), glyph_C())
 
     # 'D'
     def glyph_D():
         x0, sx1 = 76, 76 + SW
+        sh_x = 285 + int(dW * 0.4)
+        rx_max = 620 + int(dW * 0.85)
         outer = [
             (x0, 0, True),
             (x0, CAP, True),
-            (285, CAP, True),
+            (sh_x, CAP, True),
         ]
         outer.extend(cubic_to_tt_pts(
-            (285, CAP),
-            (515, CAP),
-            (620, 560),
-            (620, 0.5 * CAP),
+            (sh_x, CAP),
+            (515 + int(dW * 0.7), CAP),
+            (rx_max, 560),
+            (rx_max, 0.5 * CAP),
             steps=4
         ))
         outer.extend(cubic_to_tt_pts(
-            (620, 0.5 * CAP),
-            (620, 140),
-            (515, 0),
-            (285, 0),
+            (rx_max, 0.5 * CAP),
+            (rx_max, 140),
+            (515 + int(dW * 0.7), 0),
+            (sh_x, 0),
             steps=4
         ))
         outer = enforce_winding(pt_clean(outer), is_hole=False)
@@ -1965,31 +1914,31 @@ def build_glyphs():
         inner = [
             (sx1, SH, True),
             (sx1, CAP - SH, True),
-            (285, CAP - SH, True),
+            (sh_x, CAP - SH, True),
         ]
         inner.extend(cubic_to_tt_pts(
-            (285, CAP - SH),
-            (490, CAP - SH),
-            (620 - SW, 535),
-            (620 - SW, 0.5 * CAP),
+            (sh_x, CAP - SH),
+            (490 + int(dW * 0.6), CAP - SH),
+            (rx_max - SW, 535),
+            (rx_max - SW, 0.5 * CAP),
             steps=4
         ))
         inner.extend(cubic_to_tt_pts(
-            (620 - SW, 0.5 * CAP),
-            (620 - SW, 165),
-            (490, SH),
-            (285, SH),
+            (rx_max - SW, 0.5 * CAP),
+            (rx_max - SW, 165),
+            (490 + int(dW * 0.6), SH),
+            (sh_x, SH),
             steps=4
         ))
         inner = enforce_winding(pt_clean(inner), is_hole=True)
         return [outer, inner]
 
-    add(ord('D'), "D", 680, glyph_D())
+    add(ord('D'), "D", 680 + int(dW * 0.9), glyph_D())
 
     # 'E'
     def glyph_E():
         x0, sx1 = 76, 76 + SW
-        r_top, r_mid, r_bot = 492, 465, 502
+        r_top, r_mid, r_bot = 492 + int(dW * 0.75), 465 + int(dW * 0.75), 502 + int(dW * 0.75)
         mid_b, mid_t = 342, 342 + SH
         return [poly_contour([
             (x0, 0), (x0, CAP), (r_top, CAP), (r_top, CAP - SH),
@@ -1997,12 +1946,12 @@ def build_glyphs():
             (sx1, mid_b), (sx1, SH), (r_bot, SH), (r_bot, 0),
         ])]
 
-    add(ord('E'), "E", 550, glyph_E())
+    add(ord('E'), "E", 550 + int(dW * 0.8), glyph_E())
 
     # 'F'
     def glyph_F():
         x0, sx1 = 76, 76 + SW
-        r_top, r_mid = 482, 445
+        r_top, r_mid = 482 + int(dW * 0.75), 445 + int(dW * 0.75)
         mid_b, mid_t = 342, 342 + SH
         return [poly_contour([
             (x0, 0), (x0, CAP), (r_top, CAP), (r_top, CAP - SH),
@@ -2010,16 +1959,15 @@ def build_glyphs():
             (sx1, mid_b), (sx1, 0),
         ])]
 
-    add(ord('F'), "F", 525, glyph_F())
+    add(ord('F'), "F", 525 + int(dW * 0.8), glyph_F())
 
     # 'G'
     def glyph_G():
-        cx, cy = 385, 0.5 * CAP
-        rx_out, ry_out = 335, 0.5 * CAP + OV
+        cx, cy = 385 + int(dW * 0.42), 0.5 * CAP
+        rx_out, ry_out = 335 + int(dW * 0.42), 0.5 * CAP + OV
         rx_in, ry_in = rx_out - SW, ry_out - SH
         bar_y = 335
-        bar_x0 = 420
-        # Where horizontal line y = bar_y meets outer/inner ellipse on right (near 0 deg)
+        bar_x0 = 420 + int(dW * 0.45)
         ang_top = 34.0
         ang_in_top = 38.0
         outer = ellipse_arc_tt_pts(cx, cy, rx_out, ry_out, ang_top, 358.0, 36.0)
@@ -2029,7 +1977,6 @@ def build_glyphs():
             (bar_x0, bar_y - SH, True),
             (cx + rx_in, bar_y - SH, True),
         ])
-        # Compute inner ellipse start angle at y = bar_y - SH
         s_bar = max(-0.98, min(0.98, ((bar_y - SH) - cy) / ry_in))
         ang_bar_in = 360.0 + math.degrees(math.asin(s_bar))
         outer.extend(ellipse_arc_tt_pts(cx, cy, rx_in, ry_in, ang_bar_in, ang_in_top, 36.0))
@@ -2039,11 +1986,11 @@ def build_glyphs():
                       cy + ry_out * math.sin(math.radians(ang_top)), True))
         return [enforce_winding(pt_clean(outer), is_hole=False)]
 
-    add(ord('G'), "G", 745, glyph_G())
+    add(ord('G'), "G", 745 + int(dW * 0.85), glyph_G())
 
     # 'H'
     def glyph_H():
-        x0, x1 = 76, 616
+        x0, x1 = 76, 616 + int(dW * 0.85)
         sx1, rx0 = x0 + SW, x1 - SW
         mid_b, mid_t = 342, 342 + SH
         return [poly_contour([
@@ -2052,14 +1999,16 @@ def build_glyphs():
             (rx0, 0), (rx0, mid_b), (sx1, mid_b), (sx1, 0),
         ])]
 
-    add(ord('H'), "H", 692, glyph_H())
+    add(ord('H'), "H", 692 + int(dW * 0.9), glyph_H())
 
     # 'I'
-    add(ord('I'), "I", 216, [rect_contour(88, 0, 88 + SW, CAP)])
+    add(ord('I'), "I", 216 + int(dW * 0.65), [rect_contour(88, 0, 88 + SW, CAP)])
 
     # 'J'
     def glyph_J():
-        rx0, rx1 = 348, 348 + SW
+        rx0 = 348 + int(dW * 0.55)
+        rx1 = rx0 + SW
+        cx_hook = 182 + int(dW * 0.3)
         outer = [
             (rx1, CAP, True),
             (rx0, CAP, True),
@@ -2069,11 +2018,11 @@ def build_glyphs():
             (rx0, 175),
             (rx0, 62),
             (rx0 - 38, SH - OV),
-            (182, SH - OV),
+            (cx_hook, SH - OV),
             steps=4
         ))
         outer.extend(cubic_to_tt_pts(
-            (182, SH - OV),
+            (cx_hook, SH - OV),
             (122, SH - OV),
             (85, 58),
             (68, 108),
@@ -2084,31 +2033,33 @@ def build_glyphs():
             (30, 92),
             (52, 22),
             (108, -OV),
-            (182, -OV),
+            (cx_hook, -OV),
             steps=3
         ))
         outer.extend(cubic_to_tt_pts(
-            (182, -OV),
-            (315, -OV),
+            (cx_hook, -OV),
+            (315 + int(dW * 0.45), -OV),
             (rx1, 68),
             (rx1, 175),
             steps=4
         ))
         return [enforce_winding(pt_clean(outer), is_hole=False)]
 
-    add(ord('J'), "J", 464, glyph_J())
+    add(ord('J'), "J", 464 + int(dW * 0.8), glyph_J())
 
     # 'K'
     def glyph_K():
         x0, sx1 = 76, 76 + SW
-        x_tr, x_br = 548, 568
-        t_arm = v_norm(x_tr - 54 - sx1, CAP - 325)
+        x_tr, x_br = 548 + int(dW * 0.85), 568 + int(dW * 0.85)
+        arm_w_x = int(SW * 1.35)
+        t_arm = v_norm(x_tr - arm_w_x - sx1, CAP - 325)
         arm_n = (t_arm[1], -t_arm[0])
         arm_bot_p = (sx1 + SW * arm_n[0], 325 + SW * arm_n[1])
         s_top = (CAP - arm_bot_p[1]) / t_arm[1]
         arm_bot_top = (arm_bot_p[0] + s_top * t_arm[0], CAP)
-        s_crotch = (255 - arm_bot_p[0]) / t_arm[0]
-        crotch = (255, arm_bot_p[1] + s_crotch * t_arm[1])
+        crotch_x = 255 + int(dW * 1.0)
+        s_crotch = (crotch_x - arm_bot_p[0]) / t_arm[0]
+        crotch = (crotch_x, arm_bot_p[1] + s_crotch * t_arm[1])
         t_leg = v_norm(x_br - crotch[0], -crotch[1])
         leg_n = (-t_leg[1], t_leg[0])
         leg_bot_p = (crotch[0] - SW * leg_n[0], crotch[1] - SW * leg_n[1])
@@ -2119,7 +2070,7 @@ def build_glyphs():
         arm_stem_pt = (sx1, arm_bot_p[1] + s_arm_stem * t_arm[1])
         return [poly_contour([
             (x0, 0), (x0, CAP), (sx1, CAP), (sx1, 325),
-            (x_tr - 54, CAP), arm_bot_top, crotch,
+            (x_tr - arm_w_x, CAP), arm_bot_top, crotch,
             (crotch[0] + u_r * t_leg[0], 0),
             (leg_bot_p[0] + u_l * t_leg[0], 0),
             arm_leg_join,
@@ -2127,137 +2078,138 @@ def build_glyphs():
             (sx1, 0),
         ])]
 
-    add(ord('K'), "K", 605, glyph_K())
+    add(ord('K'), "K", 605 + int(dW * 0.9), glyph_K())
 
     # 'L'
     def glyph_L():
         x0, sx1 = 76, 76 + SW
         return [poly_contour([
-            (x0, 0), (x0, CAP), (sx1, CAP), (sx1, SH), (465, SH), (465, 0)
+            (x0, 0), (x0, CAP), (sx1, CAP), (sx1, SH), (465 + int(dW * 0.65), SH), (465 + int(dW * 0.65), 0)
         ])]
 
-    add(ord('L'), "L", 495, glyph_L())
+    add(ord('L'), "L", 495 + int(dW * 0.7), glyph_L())
 
     # 'M'
     def glyph_M():
-        x0, x1 = 76, 744
+        x0, x1 = 76, 744 + int(dW * 1.5)
         cx = 0.5 * (x0 + x1)
         sx1, rx0 = x0 + SW, x1 - SW
-        # Outer diagonal slopes from (x0+36, CAP) to (cx, 55)
-        t_d = v_norm(cx - (x0 + 36), 55 - CAP)
-        hs = SW / abs(t_d[1])
-        # Left inner stem to diagonal intersection
-        y_st_l = CAP + ((sx1 - (x0 + 36)) / t_d[0]) * t_d[1] if False else 585
-        # Simpler: build clean diagonal V + straight outer legs!
+        diag_w = int(SW * 1.2)
+        vw = int(SW * 0.55)
+        y_mid_in = 615 - int(dW * 1.35)
         return [poly_contour([
-            (x0, 0), (x0, CAP), (x0 + 48, CAP),
+            (x0, 0), (x0, CAP), (x0 + diag_w, CAP),
             (cx, 62),
-            (x1 - 48, CAP), (x1, CAP), (x1, 0),
-            (rx0, 0), (rx0, 615),
-            (cx + 22, 0), (cx - 22, 0),
-            (sx1, 615), (sx1, 0),
+            (x1 - diag_w, CAP), (x1, CAP), (x1, 0),
+            (rx0, 0), (rx0, y_mid_in),
+            (cx + vw, 0), (cx - vw, 0),
+            (sx1, y_mid_in), (sx1, 0),
         ])]
 
-    add(ord('M'), "M", 820, glyph_M())
+    add(ord('M'), "M", 820 + int(dW * 1.55), glyph_M())
 
     # 'N'
     def glyph_N():
-        x0, x1 = 76, 620
+        x0, x1 = 76, 620 + int(dW * 1.0)
         sx1, rx0 = x0 + SW, x1 - SW
+        diag_w = int(SW * 1.2)
         return [poly_contour([
-            (x0, 0), (x0, CAP), (x0 + 48, CAP),
-            (rx0, 72), (rx0, CAP), (x1, CAP), (x1, 0),
-            (x1 - 48, 0), (sx1, 628), (sx1, 0),
+            (x0, 0), (x0, CAP), (x0 + diag_w, CAP),
+            (rx0, 72 + int(dW * 1.1)), (rx0, CAP), (x1, CAP), (x1, 0),
+            (x1 - diag_w, 0), (sx1, 628 - int(dW * 1.1)), (sx1, 0),
         ])]
 
-    add(ord('N'), "N", 696, glyph_N())
+    add(ord('N'), "N", 696 + int(dW * 1.05), glyph_N())
 
     # 'O'
     def glyph_O():
-        cx, cy = 374, 0.5 * CAP
-        rx_out, ry_out = 324, 0.5 * CAP + OV
+        cx, cy = 374 + int(dW * 0.45), 0.5 * CAP
+        rx_out, ry_out = 324 + int(dW * 0.45), 0.5 * CAP + OV
         return [
             ellipse_contour(cx, cy, rx_out, ry_out, is_hole=False),
             ellipse_contour(cx, cy, rx_out - SW, ry_out - SH, is_hole=True),
         ]
 
-    add(ord('O'), "O", 748, glyph_O())
+    add(ord('O'), "O", 748 + int(dW * 0.9), glyph_O())
 
     # 'P'
     def glyph_P():
         x0, sx1 = 76, 76 + SW
-        bar_y = 322
-        rx_max = 535
-        outer = [
-            (x0, 0), (x0, CAP), (295, CAP),
-        ]
-        # Convert to tt points smoothly
-        pts = [(x0, 0, True), (x0, CAP, True), (295, CAP, True)]
-        pts.extend(cubic_to_tt_pts((295, CAP), (465, CAP), (rx_max, 625), (rx_max, 511), steps=4))
-        pts.extend(cubic_to_tt_pts((rx_max, 511), (rx_max, 395), (465, bar_y), (295, bar_y), steps=4))
+        bar_y = 322 - int(dH * 0.3)
+        rx_max = 535 + int(dW * 0.85)
+        sh_x = 295 + int(dW * 0.4)
+        pts = [(x0, 0, True), (x0, CAP, True), (sh_x, CAP, True)]
+        pts.extend(cubic_to_tt_pts((sh_x, CAP), (465 + int(dW * 0.65), CAP), (rx_max, 625), (rx_max, 511), steps=4))
+        pts.extend(cubic_to_tt_pts((rx_max, 511), (rx_max, 395), (465 + int(dW * 0.65), bar_y), (sh_x, bar_y), steps=4))
         pts.extend([(sx1, bar_y, True), (sx1, 0, True)])
         outer_c = enforce_winding(pt_clean(pts), is_hole=False)
 
-        in_pts = [(sx1, bar_y + SH, True), (sx1, CAP - SH, True), (295, CAP - SH, True)]
-        in_pts.extend(cubic_to_tt_pts((295, CAP - SH), (440, CAP - SH), (rx_max - SW, 605), (rx_max - SW, 511), steps=4))
-        in_pts.extend(cubic_to_tt_pts((rx_max - SW, 511), (rx_max - SW, 415), (440, bar_y + SH), (295, bar_y + SH), steps=4))
+        in_pts = [(sx1, bar_y + SH, True), (sx1, CAP - SH, True), (sh_x, CAP - SH, True)]
+        in_pts.extend(cubic_to_tt_pts((sh_x, CAP - SH), (440 + int(dW * 0.5), CAP - SH), (rx_max - SW, 605), (rx_max - SW, 511), steps=4))
+        in_pts.extend(cubic_to_tt_pts((rx_max - SW, 511), (rx_max - SW, 415), (440 + int(dW * 0.5), bar_y + SH), (sh_x, bar_y + SH), steps=4))
         inner_c = enforce_winding(pt_clean(in_pts), is_hole=True)
         return [outer_c, inner_c]
 
-    add(ord('P'), "P", 575, glyph_P())
+    add(ord('P'), "P", 575 + int(dW * 0.9), glyph_P())
 
     # 'Q'
     def glyph_Q():
         o_contours = glyph_O()
-        tail = stroke_line((455, 130), (685, -90), hwx=HSW * 0.95, hwy=HSH * 0.95)
+        tail = stroke_line((455 + int(dW * 0.55), 130), (685 + int(dW * 0.85), -90),
+                           hwx=HSW * 0.95, hwy=HSH * 0.95)
         return o_contours + [tail]
 
-    add(ord('Q'), "Q", 748, glyph_Q())
+    add(ord('Q'), "Q", 748 + int(dW * 0.9), glyph_Q())
 
     # 'R'
     def glyph_R():
         x0, sx1 = 76, 76 + SW
-        bar_y = 336
-        rx_max = 535
-        t_leg = v_norm(548 - 355, -bar_y)
+        bar_y = 336 - int(dH * 0.3)
+        rx_max = 535 + int(dW * 0.85)
+        sh_x = 295 + int(dW * 0.4)
+        leg_x = 355 + int(dW * 0.5)
+        leg_foot = 552 + int(dW * 0.9)
+        t_leg = v_norm(leg_foot - 4 - leg_x, -bar_y)
         hs = SW / abs(t_leg[1])
-        pts = [(x0, 0, True), (x0, CAP, True), (295, CAP, True)]
-        pts.extend(cubic_to_tt_pts((295, CAP), (465, CAP), (rx_max, 628), (rx_max, 518), steps=4))
-        pts.extend(cubic_to_tt_pts((rx_max, 518), (rx_max, 412), (475, 345), (355, bar_y), steps=4))
+        pts = [(x0, 0, True), (x0, CAP, True), (sh_x, CAP, True)]
+        pts.extend(cubic_to_tt_pts((sh_x, CAP), (465 + int(dW * 0.65), CAP), (rx_max, 628), (rx_max, 518), steps=4))
+        pts.extend(cubic_to_tt_pts((rx_max, 518), (rx_max, 412), (475 + int(dW * 0.65), bar_y + 9), (leg_x, bar_y), steps=4))
         pts.extend([
-            (552, 0, True),
-            (552 - hs, 0, True),
-            (305, bar_y, True),
+            (leg_foot, 0, True),
+            (leg_foot - hs, 0, True),
+            (leg_x - 50 - int(dW * 0.15), bar_y, True),
             (sx1, bar_y, True),
             (sx1, 0, True),
         ])
         outer_c = enforce_winding(pt_clean(pts), is_hole=False)
 
-        in_pts = [(sx1, bar_y + SH, True), (sx1, CAP - SH, True), (295, CAP - SH, True)]
-        in_pts.extend(cubic_to_tt_pts((295, CAP - SH), (440, CAP - SH), (rx_max - SW, 608), (rx_max - SW, 518), steps=4))
-        in_pts.extend(cubic_to_tt_pts((rx_max - SW, 518), (rx_max - SW, 425), (440, bar_y + SH), (295, bar_y + SH), steps=4))
+        in_pts = [(sx1, bar_y + SH, True), (sx1, CAP - SH, True), (sh_x, CAP - SH, True)]
+        in_pts.extend(cubic_to_tt_pts((sh_x, CAP - SH), (440 + int(dW * 0.5), CAP - SH), (rx_max - SW, 608), (rx_max - SW, 518), steps=4))
+        in_pts.extend(cubic_to_tt_pts((rx_max - SW, 518), (rx_max - SW, 425), (440 + int(dW * 0.5), bar_y + SH), (sh_x, bar_y + SH), steps=4))
         inner_c = enforce_winding(pt_clean(in_pts), is_hole=True)
         return [outer_c, inner_c]
 
-    add(ord('R'), "R", 595, glyph_R())
+    add(ord('R'), "R", 595 + int(dW * 0.9), glyph_R())
 
     # 'S'
     def glyph_S():
-        x0, x1 = 46, 514
+        x0, x1 = 46, 514 + int(dW * 0.85)
         cx = 0.5 * (x0 + x1)
-        c1 = ((x1 - 30, 595), (x1 - 75, CAP + OV - HSH), (cx + 55, CAP + OV - HSH), (cx, CAP + OV - HSH))
-        c2 = ((cx, CAP + OV - HSH), (x0 + 62, CAP + OV - HSH), (x0 + 30, 610), (x0 + 30, 530))
-        c3 = ((x0 + 30, 530), (x0 + 30, 422), (cx - 48, 392), (cx + 12, 362))
-        c4 = ((cx + 12, 362), (cx + 85, 328), (x1 - 22, 298), (x1 - 22, 180))
-        c5 = ((x1 - 22, 180), (x1 - 22, 62), (x1 - 75, -OV + HSH), (cx, -OV + HSH))
-        c6 = ((cx, -OV + HSH), (x0 + 70, -OV + HSH), (x0 + 35, 36), (x0 + 18, 95))
+        x_l = x0 + HSW + 10
+        x_r = x1 - HSW - 2
+        c1 = ((x1 - HSW - 10, 595), (x1 - HSW - 55, CAP + OV - HSH), (cx + 55, CAP + OV - HSH), (cx, CAP + OV - HSH))
+        c2 = ((cx, CAP + OV - HSH), (x_l + 32, CAP + OV - HSH), (x_l, 610), (x_l, 530))
+        c3 = ((x_l, 530), (x_l, 422), (cx - 48, 392), (cx + 12, 362))
+        c4 = ((cx + 12, 362), (cx + 85, 328), (x_r, 298), (x_r, 180))
+        c5 = ((x_r, 180), (x_r, 62), (x1 - HSW - 55, -OV + HSH), (cx, -OV + HSH))
+        c6 = ((cx, -OV + HSH), (x0 + HSW + 50, -OV + HSH), (x0 + HSW + 15, 36), (x0 + HSW - 2, 95))
         return [stroke_cubic_chain([c1, c2, c3, c4, c5, c6], hwx=HSW, hwy=HSH, samples_per_seg=6)]
 
-    add(ord('S'), "S", 560, glyph_S())
+    add(ord('S'), "S", 560 + int(dW * 0.85), glyph_S())
 
-    # 'T' (exact reference: w=19px=532u, adv ~592)
+    # 'T'
     def glyph_T():
-        x0, x1 = 28, 560
+        x0, x1 = 28, 560 + int(dW * 0.75)
         cx = 0.5 * (x0 + x1)
         return [poly_contour([
             (x0, CAP), (x1, CAP), (x1, CAP - SH),
@@ -2266,11 +2218,11 @@ def build_glyphs():
             (x0, CAP - SH),
         ])]
 
-    add(ord('T'), "T", 588, glyph_T())
+    add(ord('T'), "T", 588 + int(dW * 0.75), glyph_T())
 
     # 'U'
     def glyph_U():
-        x0, x1 = 76, 614
+        x0, x1 = 76, 614 + int(dW * 0.85)
         sx1, rx0 = x0 + SW, x1 - SW
         cx = 0.5 * (x0 + x1)
         pts = [(x0, CAP, True), (sx1, CAP, True), (sx1, 245, True)]
@@ -2281,59 +2233,62 @@ def build_glyphs():
         pts.extend(cubic_to_tt_pts((cx, -OV), (cx - 135, -OV), (x0, 68), (x0, 245), steps=4))
         return [enforce_winding(pt_clean(pts), is_hole=False)]
 
-    add(ord('U'), "U", 690, glyph_U())
+    add(ord('U'), "U", 690 + int(dW * 0.9), glyph_U())
 
     # 'V'
     def glyph_V():
-        x0, x1 = 22, 608
+        x0, x1 = 22, 608 + int(dW * 0.85)
         cx = 0.5 * (x0 + x1)
-        t_l = v_norm(cx - 20 - x0, -CAP)
+        vw = SW * 0.50
+        t_l = v_norm(cx - vw - x0, -CAP)
         hs = SW / abs(t_l[1])
         return [poly_contour([
             (x0, CAP), (x0 + hs, CAP), (cx, hs * 0.65),
-            (x1 - hs, CAP), (x1, CAP), (cx + 20, 0), (cx - 20, 0),
+            (x1 - hs, CAP), (x1, CAP), (cx + vw, 0), (cx - vw, 0),
         ])]
 
-    add(ord('V'), "V", 630, glyph_V())
+    add(ord('V'), "V", 630 + int(dW * 0.85), glyph_V())
 
     # 'W'
     def glyph_W():
-        x0, x1 = 26, 868
+        x0, x1 = 26, 868 + int(dW * 1.55)
         cx = 0.5 * (x0 + x1)
         vx1 = x0 + 0.25 * (x1 - x0)
         vx2 = x0 + 0.75 * (x1 - x0)
-        t1 = v_norm(vx1 - 18 - x0, -CAP)
+        vw = SW * 0.48
+        t1 = v_norm(vx1 - vw - x0, -CAP)
         hs = SW / abs(t1[1])
         return [poly_contour([
             (x0, CAP), (x0 + hs, CAP), (vx1, hs * 0.68),
-            (cx - 18, CAP), (cx + 18, CAP), (vx2, hs * 0.68),
+            (cx - vw, CAP), (cx + vw, CAP), (vx2, hs * 0.68),
             (x1 - hs, CAP), (x1, CAP),
-            (vx2 + 20, 0), (vx2 - 20, 0),
+            (vx2 + vw, 0), (vx2 - vw, 0),
             (cx, CAP - hs * 0.68),
-            (vx1 + 20, 0), (vx1 - 20, 0),
+            (vx1 + vw, 0), (vx1 - vw, 0),
         ])]
 
-    add(ord('W'), "W", 894, glyph_W())
+    add(ord('W'), "W", 894 + int(dW * 1.6), glyph_W())
 
     # 'X'
     def glyph_X():
-        x0, x1 = 36, 584
-        d_dr = (x1 - 48 - x0, -CAP)
-        d_ur = (x1 - 48 - x0, CAP)
-        t_c = line_intersect((x0 + 48, CAP), d_dr, (x0, 0), d_ur)[0]
-        r_c = line_intersect((x0 + 48, CAP), d_dr, (x0 + 48, 0), d_ur)[0]
-        b_c = line_intersect((x0, CAP), d_dr, (x0 + 48, 0), d_ur)[0]
+        x0, x1 = 36, 584 + int(dW * 0.85)
+        diag_w = int(SW * 1.2)
+        d_dr = (x1 - diag_w - x0, -CAP)
+        d_ur = (x1 - diag_w - x0, CAP)
+        t_c = line_intersect((x0 + diag_w, CAP), d_dr, (x0, 0), d_ur)[0]
+        r_c = line_intersect((x0 + diag_w, CAP), d_dr, (x0 + diag_w, 0), d_ur)[0]
+        b_c = line_intersect((x0, CAP), d_dr, (x0 + diag_w, 0), d_ur)[0]
         l_c = line_intersect((x0, CAP), d_dr, (x0, 0), d_ur)[0]
         return [poly_contour([
-            (x0, CAP), (x0 + 48, CAP), t_c, (x1 - 48, CAP), (x1, CAP), r_c,
-            (x1, 0), (x1 - 48, 0), b_c, (x0 + 48, 0), (x0, 0), l_c,
+            (x0, CAP), (x0 + diag_w, CAP), t_c, (x1 - diag_w, CAP), (x1, CAP), r_c,
+            (x1, 0), (x1 - diag_w, 0), b_c, (x0 + diag_w, 0), (x0, 0), l_c,
         ])]
 
-    add(ord('X'), "X", 620, glyph_X())
+    add(ord('X'), "X", 620 + int(dW * 0.85), glyph_X())
 
     # 'Y'
     def glyph_Y():
-        x0, x1 = 22, 578
+        x0, x1 = 22, 578 + int(dW * 0.8)
         cx = 0.5 * (x0 + x1)
         y_j = 295
         t_l = v_norm((cx - HSW) - x0, y_j - CAP)
@@ -2345,11 +2300,11 @@ def build_glyphs():
             (cx - HSW, 0), (cx - HSW, y_j),
         ])]
 
-    add(ord('Y'), "Y", 600, glyph_Y())
+    add(ord('Y'), "Y", 600 + int(dW * 0.8), glyph_Y())
 
     # 'Z'
     def glyph_Z():
-        x0, x1 = 48, 532
+        x0, x1 = 48, 532 + int(dW * 0.8)
         t_d = v_norm(x0 - x1, -(CAP - SH))
         hs = SW / abs(t_d[1])
         return [poly_contour([
@@ -2358,210 +2313,246 @@ def build_glyphs():
             (x0, 0), (x0, SH), (x1 - hs, CAP - SH), (x0, CAP - SH),
         ])]
 
-    add(ord('Z'), "Z", 580, glyph_Z())
+    add(ord('Z'), "Z", 580 + int(dW * 0.85), glyph_Z())
 
     # --------------------------------------------------------------------------
     # Punctuation & Symbols (0x21..0x2F, 0x3A..0x40, 0x5B..0x60, 0x7B..0x7E)
     # --------------------------------------------------------------------------
+    dot_w = int(44 + dW * 0.72)
+    dot_h = int(46 + dH * 0.72)
+    thin_st = int(36 + dW * 0.76)
+
     # '!'
-    add(0x21, "exclam", 216, [
-        rect_contour(88, 130, 88 + SW, CAP),
-        rect_contour(86, 0, 86 + SW + 4, 46),
+    add(0x21, "exclam", 216 + int(dW * 0.65), [
+        rect_contour(88, 130 + int(dH * 0.6), 88 + SW, CAP),
+        rect_contour(88 - (dot_w - SW) * 0.5, 0, 88 + SW + (dot_w - SW) * 0.5, dot_h),
     ])
 
     # '"'
-    add(0x22, "quotedbl", 340, [
-        rect_contour(95, 480, 95 + 36, CAP),
-        rect_contour(205, 480, 205 + 36, CAP),
+    add(0x22, "quotedbl", 340 + int(dW * 1.1), [
+        rect_contour(95, 480, 95 + thin_st, CAP),
+        rect_contour(205 + int(dW * 0.75), 480, 205 + int(dW * 0.75) + thin_st, CAP),
     ])
 
     # '#'
     def glyph_hash():
         s = stroke_line((115, 0), (215, CAP), hwx=HSW * 0.9, hwy=HSH * 0.9)
-        s2 = stroke_line((315, 0), (415, CAP), hwx=HSW * 0.9, hwy=HSH * 0.9)
-        b1 = rect_contour(55, 440, 485, 440 + 34)
-        b2 = rect_contour(35, 220, 465, 220 + 34)
+        s2 = stroke_line((315 + int(dW * 0.55), 0), (415 + int(dW * 0.55), CAP), hwx=HSW * 0.9, hwy=HSH * 0.9)
+        bh = int(34 + dH * 0.75)
+        b1 = rect_contour(55, 440, 485 + int(dW * 0.65), 440 + bh)
+        b2 = rect_contour(35, 220, 465 + int(dW * 0.65), 220 + bh)
         return [s, s2, b1, b2]
 
-    add(0x23, "numbersign", 520, glyph_hash())
+    add(0x23, "numbersign", 520 + int(dW * 0.75), glyph_hash())
 
     # '$'
     def glyph_dollar():
         c = glyph_S()
-        # Offset S vertically slightly inside 60..640 and add vertical bar
-        bar = rect_contour(262, -60, 262 + 34, CAP + 60)
+        s_cx = 280 + int(dW * 0.425)
+        bh = int(34 + dW * 0.7)
+        bar = rect_contour(s_cx - bh * 0.5, -60, s_cx + bh * 0.5, CAP + 60)
         return c + [bar]
 
-    add(0x24, "dollar", 560, glyph_dollar())
+    add(0x24, "dollar", 560 + int(dW * 0.85), glyph_dollar())
 
     # '%'
     def glyph_percent():
-        r1 = ellipse_contour(165, 565, 105, 130, is_hole=False)
-        r1_h = ellipse_contour(165, 565, 68, 94, is_hole=True)
-        r2 = ellipse_contour(545, 135, 105, 130, is_hole=False)
-        r2_h = ellipse_contour(545, 135, 68, 94, is_hole=True)
-        slash = stroke_line((165, 0), (545, CAP), hwx=HSW * 0.9, hwy=HSH * 0.9)
+        st_x = min(SW * 0.92, 56)
+        st_y = min(SH * 0.92, 52)
+        rx = 105 + int(dW * 0.25)
+        ry = 130 + int(dH * 0.2)
+        cx1, cy1 = 165 + int(dW * 0.15), 565
+        cx2, cy2 = 545 + int(dW * 0.7), 135
+        r1 = ellipse_contour(cx1, cy1, rx, ry, is_hole=False)
+        r1_h = ellipse_contour(cx1, cy1, rx - st_x, ry - st_y, is_hole=True)
+        r2 = ellipse_contour(cx2, cy2, rx, ry, is_hole=False)
+        r2_h = ellipse_contour(cx2, cy2, rx - st_x, ry - st_y, is_hole=True)
+        slash = stroke_line((cx1, 0), (cx2, CAP), hwx=HSW * 0.85, hwy=HSH * 0.85)
         return [r1, r1_h, r2, r2_h, slash]
 
-    add(0x25, "percent", 710, glyph_percent())
+    add(0x25, "percent", 710 + int(dW * 0.9), glyph_percent())
 
     # '&'
     def glyph_amp():
-        c1 = ((495, 560), (495, 650), (425, CAP + OV - HSH), (335, CAP + OV - HSH))
-        c2 = ((335, CAP + OV - HSH), (235, CAP + OV - HSH), (185, 635), (185, 548))
-        c3 = ((185, 548), (185, 445), (305, 360), (415, 235))
-        c4 = ((415, 235), (505, 130), (545, 65), (595, 0))
-        loop = stroke_cubic_chain([c1, c2, c3, c4], hwx=HSW, hwy=HSH, samples_per_seg=6)
-        b1 = ((495, 560), (495, 440), (355, 375), (255, 315))
+        dx_a = int(dW * 0.8)
+        c1 = ((495 + dx_a * 0.7, 560), (495 + dx_a * 0.7, 650), (425 + dx_a * 0.5, CAP + OV - HSH), (335 + dx_a * 0.4, CAP + OV - HSH))
+        c2 = ((335 + dx_a * 0.4, CAP + OV - HSH), (235, CAP + OV - HSH), (185, 635), (185, 548))
+        c3 = ((185, 548), (185, 445), (305, 360), (415 + dx_a * 0.5, 235))
+        c4 = ((415 + dx_a * 0.5, 235), (505 + dx_a * 0.8, 130), (545 + dx_a, 65), (595 + dx_a, 0))
+        loop = stroke_cubic_chain([c1, c2, c3, c4], hwx=HSW * 0.92, hwy=HSH * 0.92, samples_per_seg=6)
+        b1 = ((495 + dx_a * 0.7, 560), (495 + dx_a * 0.7, 440), (355, 375), (255, 315))
         b2 = ((255, 315), (145, 250), (85, 195), (85, 118))
-        b3 = ((85, 118), (85, 38), (165, -OV + HSH), (285, -OV + HSH))
-        b4 = ((285, -OV + HSH), (415, -OV + HSH), (495, 65), (575, 240))
-        bowl = stroke_cubic_chain([b1, b2, b3, b4], hwx=HSW, hwy=HSH, samples_per_seg=6)
+        b3 = ((85, 118), (85, 38), (165, -OV + HSH), (285 + dx_a * 0.4, -OV + HSH))
+        b4 = ((285 + dx_a * 0.4, -OV + HSH), (415 + dx_a * 0.6, -OV + HSH), (495 + dx_a * 0.8, 65), (575 + dx_a, 240))
+        bowl = stroke_cubic_chain([b1, b2, b3, b4], hwx=HSW * 0.92, hwy=HSH * 0.92, samples_per_seg=6)
         return [loop, bowl]
 
-    add(0x26, "ampersand", 660, glyph_amp())
+    add(0x26, "ampersand", 660 + int(dW * 0.9), glyph_amp())
 
     # "'"
-    add(0x27, "quotesingle", 200, [rect_contour(82, 480, 82 + 36, CAP)])
+    add(0x27, "quotesingle", 200 + int(dW * 0.65), [rect_contour(82, 480, 82 + thin_st, CAP)])
 
     # '(' and ')'
     def glyph_parenleft():
-        c = ((245, CAP + 30), (135, 560), (95, 420), (95, 275))
-        c2 = ((95, 275), (95, 130), (135, -10), (245, -140))
+        c = ((245 + int(dW * 0.3), CAP + 30), (135, 560), (95, 420), (95, 275))
+        c2 = ((95, 275), (95, 130), (135, -10), (245 + int(dW * 0.3), -140))
         return [stroke_cubic_chain([c, c2], hwx=HSW * 0.95, hwy=HSH * 0.95, samples_per_seg=7)]
 
     def glyph_parenright():
-        c = ((65, CAP + 30), (175, 560), (215, 420), (215, 275))
-        c2 = ((215, 275), (215, 130), (175, -10), (65, -140))
+        dx = int(dW * 0.3)
+        c = ((65, CAP + 30), (175 + dx, 560), (215 + dx, 420), (215 + dx, 275))
+        c2 = ((215 + dx, 275), (215 + dx, 130), (175 + dx, -10), (65, -140))
         return [stroke_cubic_chain([c, c2], hwx=HSW * 0.95, hwy=HSH * 0.95, samples_per_seg=7)]
 
-    add(0x28, "parenleft", 310, glyph_parenleft())
-    add(0x29, "parenright", 310, glyph_parenright())
+    add(0x28, "parenleft", 310 + int(dW * 0.5), glyph_parenleft())
+    add(0x29, "parenright", 310 + int(dW * 0.5), glyph_parenright())
 
     # '*'
     def glyph_asterisk():
-        cx, cy = 195, 560
-        r = 120
+        cx, cy = 195 + int(dW * 0.3), 560
+        r = 120 + int(dW * 0.25)
+        hw_a = int(16 + dW * 0.28)
         cs = []
         for k in range(3):
             ang = math.radians(90 + k * 60)
             dx, dy = r * math.cos(ang), r * math.sin(ang)
-            cs.append(stroke_line((cx - dx, cy - dy), (cx + dx, cy + dy), hwx=16, hwy=16))
+            cs.append(stroke_line((cx - dx, cy - dy), (cx + dx, cy + dy), hwx=hw_a, hwy=hw_a))
         return cs
 
-    add(0x2A, "asterisk", 390, glyph_asterisk())
+    add(0x2A, "asterisk", 390 + int(dW * 0.6), glyph_asterisk())
 
     # '+'
-    add(0x2B, "plus", 510, [
-        poly_contour([
-            (255 - HSW, 130), (255 - HSW, 350 - HSH), (75, 350 - HSH), (75, 350 + HSH),
-            (255 - HSW, 350 + HSH), (255 - HSW, 530), (255 + HSW, 530), (255 + HSW, 350 + HSH),
-            (435, 350 + HSH), (435, 350 - HSH), (255 + HSW, 350 - HSH), (255 + HSW, 130),
-        ])
-    ])
+    def glyph_plus():
+        cx = 255 + int(dW * 0.35)
+        rx = 435 + int(dW * 0.7)
+        return [
+            poly_contour([
+                (cx - HSW, 130), (cx - HSW, 350 - HSH), (75, 350 - HSH), (75, 350 + HSH),
+                (cx - HSW, 350 + HSH), (cx - HSW, 530), (cx + HSW, 530), (cx + HSW, 350 + HSH),
+                (rx, 350 + HSH), (rx, 350 - HSH), (cx + HSW, 350 - HSH), (cx + HSW, 130),
+            ])
+        ]
+
+    add(0x2B, "plus", 510 + int(dW * 0.7), glyph_plus())
 
     # ','
-    add(0x2C, "comma", 200, [poly_contour([
-        (78, 46), (122, 46), (122, 0), (84, -105), (56, -105), (78, 0)
+    add(0x2C, "comma", 200 + int(dW * 0.65), [poly_contour([
+        (78, dot_h), (78 + dot_w, dot_h), (78 + dot_w, 0), (84 + int(dW * 0.4), -105), (56, -105), (78, 0)
     ])])
 
     # '-'
-    add(0x2D, "hyphen", 310, [rect_contour(55, 255, 255, 255 + SH)])
+    add(0x2D, "hyphen", 310 + int(dW * 0.55), [rect_contour(55, 255, 255 + int(dW * 0.55), 255 + SH)])
 
     # '.'
-    add(0x2E, "period", 200, [rect_contour(78, 0, 78 + 44, 46)])
+    add(0x2E, "period", 200 + int(dW * 0.65), [rect_contour(78, 0, 78 + dot_w, dot_h)])
 
     # '/'
-    add(0x2F, "slash", 410, [stroke_line((65, -75), (345, CAP + 25), hwx=HSW, hwy=HSH)])
+    add(0x2F, "slash", 410 + int(dW * 0.7), [stroke_line((65, -75), (345 + int(dW * 0.5), CAP + 25), hwx=HSW, hwy=HSH)])
 
     # ':'
-    add(0x3A, "colon", 220, [
-        rect_contour(88, 390, 88 + 44, 436),
-        rect_contour(88, 0, 88 + 44, 46),
+    add(0x3A, "colon", 220 + int(dW * 0.65), [
+        rect_contour(88, 390, 88 + dot_w, 390 + dot_h),
+        rect_contour(88, 0, 88 + dot_w, dot_h),
     ])
 
     # ';'
-    add(0x3B, "semicolon", 220, [
-        rect_contour(88, 390, 88 + 44, 436),
-        poly_contour([(88, 46), (132, 46), (132, 0), (94, -105), (66, -105), (88, 0)]),
+    add(0x3B, "semicolon", 220 + int(dW * 0.65), [
+        rect_contour(88, 390, 88 + dot_w, 390 + dot_h),
+        poly_contour([(88, dot_h), (88 + dot_w, dot_h), (88 + dot_w, 0), (94 + int(dW * 0.4), -105), (66, -105), (88, 0)]),
     ])
 
     # '<', '=', '>'
-    add(0x3C, "less", 510, [stroke_polyline_open([(425, 505), (85, 325), (425, 145)], hw=HSH)])
-    add(0x3D, "equal", 510, [
-        rect_contour(75, 405, 435, 405 + SH),
-        rect_contour(75, 235, 435, 235 + SH),
+    add(0x3C, "less", 510 + int(dW * 0.7), [stroke_polyline_open([(425 + int(dW * 0.6), 505), (85, 325), (425 + int(dW * 0.6), 145)], hw=HSH)])
+    add(0x3D, "equal", 510 + int(dW * 0.7), [
+        rect_contour(75, 405, 435 + int(dW * 0.7), 405 + SH),
+        rect_contour(75, 235, 435 + int(dW * 0.7), 235 + SH),
     ])
-    add(0x3E, "greater", 510, [stroke_polyline_open([(85, 505), (425, 325), (85, 145)], hw=HSH)])
+    add(0x3E, "greater", 510 + int(dW * 0.7), [stroke_polyline_open([(85, 505), (425 + int(dW * 0.6), 325), (85, 145)], hw=HSH)])
 
     # '?'
     def glyph_question():
-        c1 = ((72, 545), (88, 645), (145, CAP + OV - HSH), (242, CAP + OV - HSH))
-        c2 = ((242, CAP + OV - HSH), (335, CAP + OV - HSH), (402, 645), (402, 545))
-        c3 = ((402, 545), (402, 435), (240, 385), (240, 275))
-        c4 = ((240, 275), (240, 240), (240, 215), (240, 185))
+        dx = int(dW * 0.65)
+        cx_q = 240 + dx * 0.5
+        c1 = ((72, 545), (88, 645), (145, CAP + OV - HSH), (cx_q, CAP + OV - HSH))
+        c2 = ((cx_q, CAP + OV - HSH), (335 + dx * 0.7, CAP + OV - HSH), (402 + dx, 645), (402 + dx, 545))
+        c3 = ((402 + dx, 545), (402 + dx, 435), (cx_q, 385), (cx_q, 275))
+        c4 = ((cx_q, 275), (cx_q, 240), (cx_q, 215), (cx_q, 185))
         top = stroke_cubic_chain([c1, c2, c3, c4], hwx=HSW, hwy=HSH, samples_per_seg=5)
-        dot = rect_contour(240 - 22, 0, 240 + 22, 46)
+        dot = rect_contour(cx_q - dot_w * 0.5, 0, cx_q + dot_w * 0.5, dot_h)
         return [top, dot]
 
-    add(0x3F, "question", 470, glyph_question())
+    add(0x3F, "question", 470 + int(dW * 0.75), glyph_question())
 
     # '@'
     def glyph_at():
+        at_hw = 16 + int(dW * 0.28)
+        dx = int(dW * 0.7)
         outer_arc = stroke_cubic_chain([
-            ((655, 125), (565, 22), (435, -30), (315, -30)),
-            ((315, -30), (145, -30), (55, 110), (55, 305)),
-            ((55, 305), (55, 515), (195, 650), (395, 650)),
-            ((395, 650), (595, 650), (705, 515), (705, 325)),
-            ((705, 325), (705, 185), (635, 130), (565, 130)),
-            ((565, 130), (515, 130), (490, 170), (505, 245)),
-        ], hwx=16, hwy=16, samples_per_seg=6)
-        inner_bowl = ellipse_contour(370, 315, 135, 155, is_hole=False)
-        inner_hole = ellipse_contour(370, 315, 102, 122, is_hole=True)
-        stem = rect_contour(488, 175, 522, 470)
+            ((655 + dx, 125), (565 + dx, 22), (435 + dx * 0.5, -30), (315 + dx * 0.3, -30)),
+            ((315 + dx * 0.3, -30), (145, -30), (55, 110), (55, 305)),
+            ((55, 305), (55, 515), (195, 650), (395 + dx * 0.4, 650)),
+            ((395 + dx * 0.4, 650), (595 + dx, 650), (705 + dx, 515), (705 + dx, 325)),
+            ((705 + dx, 325), (705 + dx, 185), (635 + dx, 130), (565 + dx, 130)),
+            ((565 + dx, 130), (515 + dx * 0.7, 130), (490 + dx * 0.6, 170), (505 + dx * 0.6, 245)),
+        ], hwx=at_hw, hwy=at_hw, samples_per_seg=6)
+        at_st = 33 + int(dW * 0.45)
+        bx = 370 + dx * 0.35
+        rx_b = 135 + int(dW * 0.25)
+        ry_b = 155 + int(dH * 0.2)
+        inner_bowl = ellipse_contour(bx, 315, rx_b, ry_b, is_hole=False)
+        inner_hole = ellipse_contour(bx, 315, rx_b - at_st, ry_b - at_st, is_hole=True)
+        st_x = bx + rx_b - at_st
+        stem = rect_contour(st_x, 175, st_x + at_st, 470)
         return [outer_arc, inner_bowl, inner_hole, stem]
 
-    add(0x40, "at", 770, glyph_at())
+    add(0x40, "at", 770 + int(dW * 0.8), glyph_at())
 
     # '[' '\' ']' '^' '_' '`'
-    add(0x5B, "bracketleft", 280, [poly_contour([
-        (235, -135), (85, -135), (85, CAP + 25), (235, CAP + 25),
-        (235, CAP + 25 - SH), (125, CAP + 25 - SH), (125, -135 + SH), (235, -135 + SH),
+    br_r = 235 + int(dW * 0.5)
+    add(0x5B, "bracketleft", 280 + int(dW * 0.55), [poly_contour([
+        (br_r, -135), (85, -135), (85, CAP + 25), (br_r, CAP + 25),
+        (br_r, CAP + 25 - SH), (85 + SW, CAP + 25 - SH), (85 + SW, -135 + SH), (br_r, -135 + SH),
     ])])
-    add(0x5C, "backslash", 410, [stroke_line((65, CAP + 25), (345, -75), hwx=HSW, hwy=HSH)])
-    add(0x5D, "bracketright", 280, [poly_contour([
-        (45, -135), (195, -135), (195, CAP + 25), (45, CAP + 25),
-        (45, CAP + 25 - SH), (155, CAP + 25 - SH), (155, -135 + SH), (45, -135 + SH),
+    add(0x5C, "backslash", 410 + int(dW * 0.7), [stroke_line((65, CAP + 25), (345 + int(dW * 0.5), -75), hwx=HSW, hwy=HSH)])
+    br2_r = 195 + int(dW * 0.5)
+    add(0x5D, "bracketright", 280 + int(dW * 0.55), [poly_contour([
+        (45, -135), (br2_r, -135), (br2_r, CAP + 25), (45, CAP + 25),
+        (45, CAP + 25 - SH), (br2_r - SW, CAP + 25 - SH), (br2_r - SW, -135 + SH), (45, -135 + SH),
     ])])
-    add(0x5E, "asciicircum", 460, [stroke_polyline_open([(85, 450), (230, CAP), (375, 450)], hw=19)])
-    add(0x5F, "underscore", 480, [rect_contour(0, -135, 480, -135 + SH)])
-    add(0x60, "grave", 260, [stroke_line((75, CAP + 10), (175, 560), hwx=19, hwy=19)])
+    add(0x5E, "asciicircum", 460 + int(dW * 0.6), [stroke_polyline_open([(85, 450), (230 + int(dW * 0.3), CAP), (375 + int(dW * 0.6), 450)], hw=HSW * 0.95)])
+    add(0x5F, "underscore", 480 + int(dW * 0.6), [rect_contour(0, -135, 480 + int(dW * 0.6), -135 + SH)])
+    add(0x60, "grave", 260 + int(dW * 0.5), [stroke_line((75, CAP + 10), (175, 560), hwx=HSW * 0.95, hwy=HSH * 0.95)])
 
     # '{' '|' '}' '~'
     def glyph_braceleft():
-        c1 = ((245, CAP + 25), (165, CAP + 25), (145, 650), (145, 550))
-        c2 = ((145, 550), (145, 385), (145, 320), (65, 285))
-        c3 = ((65, 285), (145, 250), (145, 185), (145, 20))
-        c4 = ((145, 20), (145, -80), (165, -135), (245, -135))
-        return [stroke_cubic_chain([c1, c2, c3, c4], hwx=18, hwy=18, samples_per_seg=4)]
+        hw_b = int(18 + dW * 0.35)
+        dx = int(dW * 0.35)
+        c1 = ((245 + dx, CAP + 25), (165 + dx, CAP + 25), (145 + dx, 650), (145 + dx, 550))
+        c2 = ((145 + dx, 550), (145 + dx, 385), (145 + dx, 320), (65, 285))
+        c3 = ((65, 285), (145 + dx, 250), (145 + dx, 185), (145 + dx, 20))
+        c4 = ((145 + dx, 20), (145 + dx, -80), (165 + dx, -135), (245 + dx, -135))
+        return [stroke_cubic_chain([c1, c2, c3, c4], hwx=hw_b, hwy=hw_b, samples_per_seg=4)]
 
     def glyph_braceright():
+        hw_b = int(18 + dW * 0.35)
+        dx = int(dW * 0.35)
         c1 = ((65, CAP + 25), (145, CAP + 25), (165, 650), (165, 550))
-        c2 = ((165, 550), (165, 385), (165, 320), (245, 285))
-        c3 = ((245, 285), (165, 250), (165, 185), (165, 20))
+        c2 = ((165, 550), (165, 385), (165, 320), (245 + dx, 285))
+        c3 = ((245 + dx, 285), (165, 250), (165, 185), (165, 20))
         c4 = ((165, 20), (165, -80), (145, -135), (65, -135))
-        return [stroke_cubic_chain([c1, c2, c3, c4], hwx=18, hwy=18, samples_per_seg=4)]
+        return [stroke_cubic_chain([c1, c2, c3, c4], hwx=hw_b, hwy=hw_b, samples_per_seg=4)]
 
-    add(0x7B, "braceleft", 310, glyph_braceleft())
-    add(0x7C, "bar", 220, [rect_contour(92, -160, 92 + 36, CAP + 40)])
-    add(0x7D, "braceright", 310, glyph_braceright())
-    add(0x7E, "asciitilde", 540, [stroke_cubic_chain([
-        ((65, 275), (135, 395), (205, 395), (270, 315)),
-        ((270, 315), (335, 235), (405, 235), (475, 355)),
-    ], hwx=18, hwy=18, samples_per_seg=5)])
+    add(0x7B, "braceleft", 310 + int(dW * 0.55), glyph_braceleft())
+    add(0x7C, "bar", 220 + int(dW * 0.65), [rect_contour(92, -160, 92 + thin_st, CAP + 40)])
+    add(0x7D, "braceright", 310 + int(dW * 0.55), glyph_braceright())
+    add(0x7E, "asciitilde", 540 + int(dW * 0.7), [stroke_cubic_chain([
+        ((65, 275), (135, 395), (205 + int(dW * 0.25), 395), (270 + int(dW * 0.35), 315)),
+        ((270 + int(dW * 0.35), 315), (335 + int(dW * 0.45), 235), (405 + int(dW * 0.6), 235), (475 + int(dW * 0.7), 355)),
+    ], hwx=HSW * 0.9, hwy=HSH * 0.9, samples_per_seg=5)])
 
+    import sys
     from extended_glyphs import add_extended_glyphs
-    add_extended_glyphs(glyphs)
+    add_extended_glyphs(glyphs, bf=sys.modules[__name__])
 
     return glyphs
 
@@ -2763,18 +2754,125 @@ def build_cmap(cp_to_gid):
     return header + rec0 + rec3 + subtable
 
 
-def build_name():
+STYLES = [
+    {
+        "subfamily": "Regular",
+        "full_name": "Freexima",
+        "ps_name": "Freexima-Regular",
+        "weight_class": 250,
+        "panose_weight": 3,
+        "mac_style": 0x0000,
+        "fs_selection": 0x00C0,
+        "italic_angle": 0.0,
+        "caret_rise": 1,
+        "caret_run": 0,
+        "sw": 40,
+        "sh": 37,
+        "italic_deg": 0.0,
+        "svg_style": "normal",
+        "ttf_files": ("Freexima.ttf", "Freexima-Regular.ttf"),
+        "woff_file": "Freexima.woff",
+        "svg_file": "Freexima.svg",
+    },
+    {
+        "subfamily": "Italic",
+        "full_name": "Freexima Italic",
+        "ps_name": "Freexima-Italic",
+        "weight_class": 250,
+        "panose_weight": 3,
+        "mac_style": 0x0002,
+        "fs_selection": 0x0081,
+        "italic_angle": -11.0,
+        "caret_rise": 1000,
+        "caret_run": 194,
+        "sw": 40,
+        "sh": 37,
+        "italic_deg": 11.0,
+        "svg_style": "italic",
+        "ttf_files": ("Freexima-Italic.ttf",),
+        "woff_file": "Freexima-Italic.woff",
+        "svg_file": "Freexima-Italic.svg",
+    },
+    {
+        "subfamily": "Bold",
+        "full_name": "Freexima Bold",
+        "ps_name": "Freexima-Bold",
+        "weight_class": 700,
+        "panose_weight": 8,
+        "mac_style": 0x0001,
+        "fs_selection": 0x00A0,
+        "italic_angle": 0.0,
+        "caret_rise": 1,
+        "caret_run": 0,
+        "sw": 86,
+        "sh": 76,
+        "italic_deg": 0.0,
+        "svg_style": "normal",
+        "ttf_files": ("Freexima-Bold.ttf",),
+        "woff_file": "Freexima-Bold.woff",
+        "svg_file": "Freexima-Bold.svg",
+    },
+    {
+        "subfamily": "Bold Italic",
+        "full_name": "Freexima Bold Italic",
+        "ps_name": "Freexima-BoldItalic",
+        "weight_class": 700,
+        "panose_weight": 8,
+        "mac_style": 0x0003,
+        "fs_selection": 0x00A1,
+        "italic_angle": -11.0,
+        "caret_rise": 1000,
+        "caret_run": 194,
+        "sw": 86,
+        "sh": 76,
+        "italic_deg": 11.0,
+        "svg_style": "italic",
+        "ttf_files": ("Freexima-BoldItalic.ttf",),
+        "woff_file": "Freexima-BoldItalic.woff",
+        "svg_file": "Freexima-BoldItalic.svg",
+    },
+]
+
+
+def italicize_glyphs(glyphs, angle_deg=11.0):
+    """Apply an oblique shear around y=252 while preserving CW/CCW winding."""
+    if abs(angle_deg) < 1e-6:
+        return glyphs
+    k = math.tan(math.radians(angle_deg))
+    out = {}
+    for cp, (name, adv, cs) in glyphs.items():
+        new_cs = []
+        for c in cs:
+            new_cs.append([(int(round(x + (y - 252.0) * k)), y, on) for x, y, on in c])
+        out[cp] = (name, adv, new_cs)
+    return out
+
+
+def set_stroke_metrics(sw, sh):
+    global SW, SH, HSW, HSH
+    SW = sw
+    SH = sh
+    HSW = sw / 2.0
+    HSH = sh / 2.0
+
+
+def build_name(style=None):
     """Build OpenType 'name' table."""
+    if style is None:
+        style = STYLES[0]
+    sub = style["subfamily"]
+    ps = style["ps_name"]
+    full = style["full_name"]
     strings = {
         1: "Freexima",
-        2: "Regular",
-        3: "1.100;FRXM;Freexima-Regular",
-        4: "Freexima",
-        5: "Version 1.100",
-        6: "Freexima-Regular",
+        2: sub,
+        3: f"1.200;FRXM;{ps}",
+        4: full,
+        5: "Version 1.200",
+        6: ps,
         9: "Freexima Type Design",
         16: "Freexima",
-        17: "Regular",
+        17: sub,
     }
     records = []
     str_blob = bytearray()
@@ -2798,7 +2896,7 @@ def build_name():
     return bytes(out)
 
 
-def build_post(glyph_names):
+def build_post(glyph_names, italic_angle=0.0):
     """Build PostScript 'post' Format 2.0 table."""
     STD_MAC = {
         ".notdef": 0, "space": 3, "exclam": 4, "quotedbl": 5, "numbersign": 6,
@@ -2820,7 +2918,8 @@ def build_post(glyph_names):
         "y": 92, "z": 93, "braceleft": 94, "bar": 95, "braceright": 96,
         "asciitilde": 97,
     }
-    header = struct.pack(">IihhIIIII", 0x00020000, 0, -100, 40, 0, 0, 0, 0, 0)
+    italic_fixed = int(round(italic_angle * 65536))
+    header = struct.pack(">IihhIIIII", 0x00020000, italic_fixed, -100, SW, 0, 0, 0, 0, 0)
     indices = []
     extra_pascal = bytearray()
     next_idx = 258
@@ -2868,8 +2967,10 @@ def build_kern(cp_to_gid):
     return struct.pack(">HH", 0, 1) + subtable
 
 
-def compile_ttf_and_woff(glyphs):
+def compile_ttf_and_woff(glyphs, style=None):
     """Assemble all OpenType/TrueType tables and return (ttf_bytes, woff_bytes)."""
+    if style is None:
+        style = STYLES[0]
     # Glyph ID ordering: 0=.notdef, then sorted codepoints 0x20..0x7E
     cps = sorted(cp for cp in glyphs if cp != 0)
     ordered_cps = [0] + cps
@@ -2920,7 +3021,7 @@ def compile_ttf_and_woff(glyphs):
         UPM,               # unitsPerEm
         mac_now, mac_now,  # created, modified
         g_xmin, g_ymin, g_xmax, g_ymax,
-        0,                 # macStyle
+        style["mac_style"],  # macStyle
         8,                 # lowestRecPPEM
         2,                 # fontDirectionHint
         1,                 # indexToLocFormat (long 32-bit)
@@ -2933,7 +3034,7 @@ def compile_ttf_and_woff(glyphs):
         1, 0,
         920, -250, 0,
         adv_max, min_lsb, min_rsb, x_max_extent,
-        1, 0, 0,
+        style["caret_rise"], style["caret_run"], 0,
         0, 0, 0, 0,
         0, num_glyphs
     )
@@ -2947,7 +3048,7 @@ def compile_ttf_and_woff(glyphs):
     )
     assert len(maxp_bytes) == 32
 
-    panose = bytes([2, 11, 3, 3, 2, 2, 2, 2, 2, 4])
+    panose = bytes([2, 11, style["panose_weight"], 3, 2, 2, 2, 2, 2, 4])
     ur1 = (1 << 0) | (1 << 1) | (1 << 2) | (1 << 31)
     ur2 = (1 << 1) | (1 << 3) | (1 << 5) | (1 << 6)
     first_cp = min(cps)
@@ -2956,17 +3057,17 @@ def compile_ttf_and_woff(glyphs):
         ">HhHHH11h10s4I4sHHHhhhHHIIhhHHH",
         4,                 # version
         x_avg_width,
-        250,               # usWeightClass (Thin/ExtraLight)
+        style["weight_class"],
         5,                 # usWidthClass (Normal)
         0,                 # fsType (Installable)
         650, 600, 0, 75,   # subscript
         650, 600, 0, 350,  # superscript
-        40, 280,           # strikeout
+        style["sw"], 280,  # strikeout
         (8 << 8) | 2,      # sFamilyClass (Sans-serif Neo-grotesque)
         panose,
         ur1, ur2, 0, 0,    # Basic Latin, Latin-1, Latin Ext-A, Punctuation, Currency, Arrows, Math
         b"FRXM",           # achVendID
-        0x00C0,            # fsSelection: REGULAR | USE_TYPO_METRICS
+        style["fs_selection"],
         first_cp, last_cp, # first/last char
         850, -210, 0,      # typo metrics
         930, 260,          # win metrics
@@ -2976,8 +3077,8 @@ def compile_ttf_and_woff(glyphs):
     assert len(os2_bytes) == 96
 
     cmap_bytes = build_cmap(cp_to_gid)
-    name_bytes = build_name()
-    post_bytes = build_post(glyph_names)
+    name_bytes = build_name(style)
+    post_bytes = build_post(glyph_names, style["italic_angle"])
     kern_bytes = build_kern(cp_to_gid)
 
     tables = {
@@ -3105,15 +3206,17 @@ def contour_to_svg_d(contour):
     return " ".join(cmds)
 
 
-def build_svg_font(glyphs):
+def build_svg_font(glyphs, style=None):
     """Generate SVG 1.1 Font XML string."""
+    if style is None:
+        style = STYLES[0]
     lines = [
         '<?xml version="1.0" standalone="no"?>',
         '<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">',
         '<svg xmlns="http://www.w3.org/2000/svg">',
         '<defs>',
-        f'  <font id="Freexima" horiz-adv-x="550">',
-        f'    <font-face font-family="Freexima" font-weight="250" font-style="normal" '
+        f'  <font id="{style["ps_name"]}" horiz-adv-x="550">',
+        f'    <font-face font-family="Freexima" font-weight="{style["weight_class"]}" font-style="{style["svg_style"]}" '
         f'units-per-em="{UPM}" cap-height="{CAP}" x-height="{XH}" ascent="920" descent="-250" />',
     ]
     nd_name, nd_adv, nd_cs = glyphs[0]
@@ -3159,27 +3262,35 @@ def build_svg_font(glyphs):
 
 def main():
     out_dir = os.path.dirname(os.path.abspath(__file__))
-    glyphs = build_glyphs()
-    ttf_bytes, woff_bytes = compile_ttf_and_woff(glyphs)
-    svg_text = build_svg_font(glyphs)
+    base_cache = {}
+    for style in STYLES:
+        key = (style["sw"], style["sh"])
+        if key not in base_cache:
+            set_stroke_metrics(style["sw"], style["sh"])
+            base_cache[key] = build_glyphs()
+        set_stroke_metrics(style["sw"], style["sh"])
+        glyphs = italicize_glyphs(base_cache[key], style["italic_deg"])
+        ttf_bytes, woff_bytes = compile_ttf_and_woff(glyphs, style)
+        svg_text = build_svg_font(glyphs, style)
 
-    for fname in ("Freexima.ttf", "Freexima-Regular.ttf"):
-        p = os.path.join(out_dir, fname)
-        with open(p, "wb") as f:
-            f.write(ttf_bytes)
-        print(f"Wrote {p} ({len(ttf_bytes)} bytes)")
+        for fname in style["ttf_files"]:
+            p = os.path.join(out_dir, fname)
+            with open(p, "wb") as f:
+                f.write(ttf_bytes)
+            print(f"Wrote {p} ({len(ttf_bytes)} bytes)")
 
-    woff_path = os.path.join(out_dir, "Freexima.woff")
-    with open(woff_path, "wb") as f:
-        f.write(woff_bytes)
-    print(f"Wrote {woff_path} ({len(woff_bytes)} bytes)")
+        woff_path = os.path.join(out_dir, style["woff_file"])
+        with open(woff_path, "wb") as f:
+            f.write(woff_bytes)
+        print(f"Wrote {woff_path} ({len(woff_bytes)} bytes)")
 
-    svg_path = os.path.join(out_dir, "Freexima.svg")
-    with open(svg_path, "w", encoding="utf-8") as f:
-        f.write(svg_text)
-    print(f"Wrote {svg_path} ({len(svg_text)} bytes)")
+        svg_path = os.path.join(out_dir, style["svg_file"])
+        with open(svg_path, "w", encoding="utf-8") as f:
+            f.write(svg_text)
+        print(f"Wrote {svg_path} ({len(svg_text)} bytes)")
 
-    print(f"Compiled {len(glyphs)} glyphs successfully.")
+        print(f"Compiled {style['subfamily']} ({len(glyphs)} glyphs).")
+    set_stroke_metrics(40, 37)
 
 
 if __name__ == "__main__":
