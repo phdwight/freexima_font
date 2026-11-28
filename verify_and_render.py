@@ -1,0 +1,478 @@
+#!/usr/bin/env python3
+"""
+Freexima Font Verification & Specimen Renderer
+Loads Freexima.ttf via native macOS CoreGraphics + CoreText,
+renders comparison images against the reference PNG, computes quantitative
+metrics, and generates an HTML @font-face specimen.
+"""
+
+import ctypes
+import ctypes.util
+import os
+import struct
+import zlib
+
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+TTF_PATH = os.path.join(BASE_DIR, "Freexima.ttf")
+REF_PNG = os.environ.get("FREEXIMA_REF_PNG", "")
+PANGRAM = "The quick brown fox jumps over the lazy dog 1 2 3 4 5 6 7 8 9 0"
+
+
+# ==============================================================================
+# Minimal Pure-Python PNG Reader / Writer (RGBA 8-bit)
+# ==============================================================================
+def read_png_rgba(path):
+    with open(path, "rb") as f:
+        data = f.read()
+    pos, idat = 8, b""
+    w = h = 0
+    while pos < len(data):
+        length, ctype = struct.unpack(">I4s", data[pos:pos + 8])
+        chunk = data[pos + 8:pos + 8 + length]
+        if ctype == b"IHDR":
+            w, h, bd, ct, comp, filt, inter = struct.unpack(">IIBBBBB", chunk)
+            assert bd == 8 and ct == 6, f"Expected 8-bit RGBA PNG, got bd={bd}, ct={ct}"
+        elif ctype == b"IDAT":
+            idat += chunk
+        pos += 12 + length
+    raw = zlib.decompress(idat)
+    stride = w * 4
+    out = bytearray(w * h * 4)
+    prev = bytearray(stride)
+    i = 0
+    for y in range(h):
+        ftype = raw[i]
+        i += 1
+        row = bytearray(raw[i:i + stride])
+        i += stride
+        if ftype == 1:
+            for x in range(4, stride):
+                row[x] = (row[x] + row[x - 4]) & 0xFF
+        elif ftype == 2:
+            for x in range(stride):
+                row[x] = (row[x] + prev[x]) & 0xFF
+        elif ftype == 3:
+            for x in range(stride):
+                a = row[x - 4] if x >= 4 else 0
+                row[x] = (row[x] + ((a + prev[x]) >> 1)) & 0xFF
+        elif ftype == 4:
+            for x in range(stride):
+                a = row[x - 4] if x >= 4 else 0
+                b = prev[x]
+                c = prev[x - 4] if x >= 4 else 0
+                p = a + b - c
+                pa, pb, pc = abs(p - a), abs(p - b), abs(p - c)
+                pr = a if (pa <= pb and pa <= pc) else (b if pb <= pc else c)
+                row[x] = (row[x] + pr) & 0xFF
+        prev = row
+        out[y * stride:(y + 1) * stride] = row
+    return w, h, bytes(out)
+
+
+def write_png_rgba(path, w, h, rgba_bytes):
+    def chunk(ctype, payload):
+        c = ctype + payload
+        return struct.pack(">I", len(payload)) + c + struct.pack(">I", zlib.crc32(c) & 0xFFFFFFFF)
+
+    raw_rows = bytearray()
+    stride = w * 4
+    for y in range(h):
+        raw_rows.append(0)
+        raw_rows.extend(rgba_bytes[y * stride:(y + 1) * stride])
+    ihdr = struct.pack(">IIBBBBB", w, h, 8, 6, 0, 0, 0)
+    idat = zlib.compress(bytes(raw_rows), level=6)
+    png = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", ihdr) + chunk(b"IDAT", idat) + chunk(b"IEND", b"")
+    with open(path, "wb") as f:
+        f.write(png)
+
+
+def composite_on_white(w, h, rgba):
+    """Flatten RGBA buffer onto solid white background (returns new RGBA buffer with alpha=255)."""
+    out = bytearray(len(rgba))
+    for i in range(0, len(rgba), 4):
+        r, g, b, a = rgba[i], rgba[i + 1], rgba[i + 2], rgba[i + 3]
+        if a == 255:
+            out[i], out[i + 1], out[i + 2], out[i + 3] = r, g, b, 255
+        elif a == 0:
+            out[i] = out[i + 1] = out[i + 2] = out[i + 3] = 255
+        else:
+            af = a / 255.0
+            out[i] = int(round(255 * (1 - af) + r * af))
+            out[i + 1] = int(round(255 * (1 - af) + g * af))
+            out[i + 2] = int(round(255 * (1 - af) + b * af))
+            out[i + 3] = 255
+    return bytes(out)
+
+
+# ==============================================================================
+# macOS CoreFoundation / CoreGraphics / CoreText Bindings
+# ==============================================================================
+class CGPoint(ctypes.Structure):
+    _fields_ = [("x", ctypes.c_double), ("y", ctypes.c_double)]
+
+
+class CGSize(ctypes.Structure):
+    _fields_ = [("width", ctypes.c_double), ("height", ctypes.c_double)]
+
+
+class CGRect(ctypes.Structure):
+    _fields_ = [("origin", CGPoint), ("size", CGSize)]
+
+
+cf = ctypes.cdll.LoadLibrary("/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation")
+cg = ctypes.cdll.LoadLibrary("/System/Library/Frameworks/CoreGraphics.framework/CoreGraphics")
+ct = ctypes.cdll.LoadLibrary("/System/Library/Frameworks/CoreText.framework/CoreText")
+
+kCFStringEncodingUTF8 = 0x08000100
+kCGImageAlphaPremultipliedLast = 1
+
+cf.CFStringCreateWithCString.argtypes = [ctypes.c_void_p, ctypes.c_char_p, ctypes.c_uint32]
+cf.CFStringCreateWithCString.restype = ctypes.c_void_p
+cf.CFStringGetCString.argtypes = [ctypes.c_void_p, ctypes.c_char_p, ctypes.c_long, ctypes.c_uint32]
+cf.CFStringGetCString.restype = ctypes.c_bool
+cf.CFDictionaryCreate.argtypes = [
+    ctypes.c_void_p, ctypes.POINTER(ctypes.c_void_p), ctypes.POINTER(ctypes.c_void_p),
+    ctypes.c_long, ctypes.c_void_p, ctypes.c_void_p
+]
+cf.CFDictionaryCreate.restype = ctypes.c_void_p
+cf.CFAttributedStringCreate.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p]
+cf.CFAttributedStringCreate.restype = ctypes.c_void_p
+cf.CFRelease.argtypes = [ctypes.c_void_p]
+cf.CFRelease.restype = None
+
+kCFTypeDictionaryKeyCallBacks = ctypes.c_void_p.in_dll(cf, "kCFTypeDictionaryKeyCallBacks")
+kCFTypeDictionaryValueCallBacks = ctypes.c_void_p.in_dll(cf, "kCFTypeDictionaryValueCallBacks")
+
+cg.CGDataProviderCreateWithFilename.argtypes = [ctypes.c_char_p]
+cg.CGDataProviderCreateWithFilename.restype = ctypes.c_void_p
+cg.CGFontCreateWithDataProvider.argtypes = [ctypes.c_void_p]
+cg.CGFontCreateWithDataProvider.restype = ctypes.c_void_p
+cg.CGColorSpaceCreateDeviceRGB.argtypes = []
+cg.CGColorSpaceCreateDeviceRGB.restype = ctypes.c_void_p
+cg.CGBitmapContextCreate.argtypes = [
+    ctypes.c_void_p, ctypes.c_size_t, ctypes.c_size_t, ctypes.c_size_t,
+    ctypes.c_size_t, ctypes.c_void_p, ctypes.c_uint32
+]
+cg.CGBitmapContextCreate.restype = ctypes.c_void_p
+cg.CGContextSetRGBFillColor.argtypes = [ctypes.c_void_p, ctypes.c_double, ctypes.c_double, ctypes.c_double, ctypes.c_double]
+cg.CGContextFillRect.argtypes = [ctypes.c_void_p, CGRect]
+cg.CGContextSetTextPosition.argtypes = [ctypes.c_void_p, ctypes.c_double, ctypes.c_double]
+cg.CGContextSetShouldAntialias.argtypes = [ctypes.c_void_p, ctypes.c_bool]
+cg.CGContextSetAllowsAntialiasing.argtypes = [ctypes.c_void_p, ctypes.c_bool]
+cg.CGContextSetShouldSmoothFonts.argtypes = [ctypes.c_void_p, ctypes.c_bool]
+cg.CGContextRelease.argtypes = [ctypes.c_void_p]
+cg.CGColorSpaceRelease.argtypes = [ctypes.c_void_p]
+cg.CGDataProviderRelease.argtypes = [ctypes.c_void_p]
+cg.CGFontRelease.argtypes = [ctypes.c_void_p]
+
+ct.CTFontCreateWithGraphicsFont.argtypes = [ctypes.c_void_p, ctypes.c_double, ctypes.c_void_p, ctypes.c_void_p]
+ct.CTFontCreateWithGraphicsFont.restype = ctypes.c_void_p
+ct.CTFontCopyPostScriptName.argtypes = [ctypes.c_void_p]
+ct.CTFontCopyPostScriptName.restype = ctypes.c_void_p
+ct.CTFontCopyFamilyName.argtypes = [ctypes.c_void_p]
+ct.CTFontCopyFamilyName.restype = ctypes.c_void_p
+ct.CTFontGetAscent.argtypes = [ctypes.c_void_p]
+ct.CTFontGetAscent.restype = ctypes.c_double
+ct.CTFontGetDescent.argtypes = [ctypes.c_void_p]
+ct.CTFontGetDescent.restype = ctypes.c_double
+ct.CTFontGetCapHeight.argtypes = [ctypes.c_void_p]
+ct.CTFontGetCapHeight.restype = ctypes.c_double
+ct.CTFontGetXHeight.argtypes = [ctypes.c_void_p]
+ct.CTFontGetXHeight.restype = ctypes.c_double
+ct.CTLineCreateWithAttributedString.argtypes = [ctypes.c_void_p]
+ct.CTLineCreateWithAttributedString.restype = ctypes.c_void_p
+ct.CTLineDraw.argtypes = [ctypes.c_void_p, ctypes.c_void_p]
+
+kCTFontAttributeName = ctypes.c_void_p.in_dll(ct, "kCTFontAttributeName")
+kCTForegroundColorFromContextAttributeName = ctypes.c_void_p.in_dll(ct, "kCTForegroundColorFromContextAttributeName")
+kCFBooleanTrue = ctypes.c_void_p.in_dll(cf, "kCFBooleanTrue")
+
+
+def cfstr_to_py(cf_s):
+    buf = ctypes.create_string_buffer(256)
+    ok = cf.CFStringGetCString(cf_s, buf, 256, kCFStringEncodingUTF8)
+    return buf.value.decode("utf-8") if ok else ""
+
+
+def render_lines_rgba(cg_font, width, height, items):
+    """
+    items: list of (text, font_size, x, baseline_y_from_top, (r, g, b))
+    Returns RGBA bytes (top-down row order).
+    """
+    stride = width * 4
+    buf = (ctypes.c_uint8 * (height * stride))()
+    # Fill white RGBA (255,255,255,255)
+    ctypes.memset(buf, 255, height * stride)
+
+    cs = cg.CGColorSpaceCreateDeviceRGB()
+    ctx = cg.CGBitmapContextCreate(buf, width, height, 8, stride, cs, kCGImageAlphaPremultipliedLast)
+    assert ctx, "CGBitmapContextCreate failed"
+
+    cg.CGContextSetAllowsAntialiasing(ctx, True)
+    cg.CGContextSetShouldAntialias(ctx, True)
+    cg.CGContextSetShouldSmoothFonts(ctx, False)
+
+    for text, size, x, y_top, (r, g, b) in items:
+        ct_font = ct.CTFontCreateWithGraphicsFont(cg_font, float(size), None, None)
+        assert ct_font, "CTFontCreateWithGraphicsFont failed"
+
+        keys = (ctypes.c_void_p * 2)(kCTFontAttributeName, kCTForegroundColorFromContextAttributeName)
+        vals = (ctypes.c_void_p * 2)(ct_font, kCFBooleanTrue)
+        attrs = cf.CFDictionaryCreate(
+            None, keys, vals, 2,
+            ctypes.byref(kCFTypeDictionaryKeyCallBacks),
+            ctypes.byref(kCFTypeDictionaryValueCallBacks),
+        )
+        cf_text = cf.CFStringCreateWithCString(None, text.encode("utf-8"), kCFStringEncodingUTF8)
+        astr = cf.CFAttributedStringCreate(None, cf_text, attrs)
+        line = ct.CTLineCreateWithAttributedString(astr)
+
+        cg.CGContextSetRGBFillColor(ctx, r, g, b, 1.0)
+        # CoreGraphics context origin is bottom-left!
+        cg.CGContextSetTextPosition(ctx, float(x), float(height - y_top))
+        ct.CTLineDraw(line, ctx)
+
+        cf.CFRelease(line)
+        cf.CFRelease(astr)
+        cf.CFRelease(cf_text)
+        cf.CFRelease(attrs)
+        cf.CFRelease(ct_font)
+
+    cg.CGContextRelease(ctx)
+    cg.CGColorSpaceRelease(cs)
+    return bytes(buf)
+
+
+def measure_image(w, h, rgba, ref_mode=False):
+    """Measure rendered pangram bounding metrics from RGBA buffer."""
+    dark_rows = []
+    for y in range(h):
+        row = []
+        off = y * w * 4
+        for x in range(w):
+            r, g, b, a = rgba[off + 4 * x], rgba[off + 4 * x + 1], rgba[off + 4 * x + 2], rgba[off + 4 * x + 3]
+            lum = (r + g + b) / 3.0
+            eff = 255.0 - (255.0 - lum) * (a / 255.0)
+            row.append(255.0 - eff)
+        dark_rows.append(row)
+
+    col_max = [max(dark_rows[y][x] for y in range(h)) for x in range(w)]
+    xs = [x for x in range(w) if col_max[x] > 25]
+    x_min, x_max = min(xs), max(xs)
+
+    ys = [y for y in range(h) if max(dark_rows[y]) > 25]
+    y_min, y_max = min(ys), max(ys)
+
+    # Cap top / baseline / descender from T, e/o, g/y
+    # Find spans at threshold 45
+    in_c, spans, st = False, [], 0
+    for x in range(w):
+        if col_max[x] > 45 and not in_c:
+            in_c, st = True, x
+        elif col_max[x] <= 45 and in_c:
+            in_c = False
+            spans.append((st, x - 1))
+    if in_c:
+        spans.append((st, w - 1))
+
+    # Row ink histogram to identify baseline, x-height top, cap top, descender bottom
+    row_sum = [sum(dark_rows[y]) / 255.0 for y in range(h)]
+    # Cap height: topmost ink row (T) to baseline (largest bottom row ink around y~39)
+    baseline_y = max(range(h // 2, h - 4), key=lambda y: row_sum[y])
+    cap_top_y = y_min
+    desc_bot_y = y_max
+
+    # x-height top: look between cap_top_y + 3 and baseline_y - 5 for sharp jump in row_sum
+    xh_top_y = min(range(cap_top_y + 4, baseline_y - 5), key=lambda y: -(row_sum[y + 1] - row_sum[y])) + 1
+    # Check stem weight on 'h' or 'l' or 'n' by finding thin vertical stroke mass
+    # Find narrowest tall span ('i' or 'l') or stem column in first 50px
+    return {
+        "x_span": (x_min, x_max, x_max - x_min + 1),
+        "y_span": (y_min, y_max),
+        "cap_top": cap_top_y,
+        "xheight_top": xh_top_y,
+        "baseline": baseline_y,
+        "desc_bottom": desc_bot_y,
+        "cap_height_px": baseline_y - cap_top_y + 1,
+        "x_height_px": baseline_y - xh_top_y + 1,
+        "descender_px": desc_bot_y - baseline_y,
+        "spans": len(spans),
+    }
+
+
+def make_comparison_png(ref_w, ref_h, ref_rgba, new_rgba, out_path):
+    """Stack original (top) and Freexima (bottom), plus 2x zoomed comparison below."""
+    ref_flat = composite_on_white(ref_w, ref_h, ref_rgba)
+    new_flat = composite_on_white(ref_w, ref_h, new_rgba)
+
+    gap = 12
+    # 1x comparison + 2x zoomed comparison
+    w_out = ref_w
+    h_1x = ref_h * 2 + gap
+    # 2x crop of first 512px -> 1024px wide x 108px high each
+    h_out = h_1x + 16 + ref_h * 2 + gap + ref_h * 2
+
+    out = bytearray([255] * (w_out * h_out * 4))
+    stride = w_out * 4
+
+    # Copy 1x top (ref)
+    for y in range(ref_h):
+        out[y * stride:(y + 1) * stride] = ref_flat[y * stride:(y + 1) * stride]
+
+    # Thin gray divider line
+    div_y = ref_h + gap // 2
+    for x in range(w_out):
+        off = div_y * stride + 4 * x
+        out[off] = out[off + 1] = out[off + 2] = 220
+
+    # Copy 1x bottom (Freexima)
+    y_off = ref_h + gap
+    for y in range(ref_h):
+        out[(y_off + y) * stride:(y_off + y + 1) * stride] = new_flat[y * stride:(y + 1) * stride]
+
+    # Divider before 2x zoom ("The quick brown fox" + digits? Let's show left half 2x + right half 2x? Even better: 2x left half!)
+    y_2x_ref = h_1x + 16
+    for x in range(w_out):
+        off = (h_1x + 8) * stride + 4 * x
+        out[off] = out[off + 1] = out[off + 2] = 200
+
+    for y in range(ref_h * 2):
+        sy = y // 2
+        for x in range(w_out):
+            sx = x // 2
+            src_off = sy * stride + 4 * sx
+            dst_off = (y_2x_ref + y) * stride + 4 * x
+            out[dst_off:dst_off + 4] = ref_flat[src_off:src_off + 4]
+
+    y_2x_new = y_2x_ref + ref_h * 2 + gap
+    for y in range(ref_h * 2):
+        sy = y // 2
+        for x in range(w_out):
+            sx = x // 2
+            src_off = sy * stride + 4 * sx
+            dst_off = (y_2x_new + y) * stride + 4 * x
+            out[dst_off:dst_off + 4] = new_flat[src_off:src_off + 4]
+
+    write_png_rgba(out_path, w_out, h_out, bytes(out))
+
+
+def make_specimen_png(cg_font, out_path):
+    w, h = 1100, 620
+    items = [
+        ("Freexima — Geometric-Humanist Thin Sans", 28, 36, 52, (0.12, 0.12, 0.12)),
+        ("ABCDEFGHIJKLMNOPQRSTUVWXYZ", 34, 36, 118, (0.0, 0.0, 0.0)),
+        ("abcdefghijklmnopqrstuvwxyz", 34, 36, 174, (0.0, 0.0, 0.0)),
+        ("0123456789  !@#$%&*()-+=[]{}<>?/:;.,", 32, 36, 232, (0.0, 0.0, 0.0)),
+        (PANGRAM, 36, 36, 304, (0.0, 0.0, 0.0)),
+        (PANGRAM, 24, 36, 360, (0.15, 0.15, 0.15)),
+        ("Designed at 1000 UPM | Cap 700 | x-Height 504 | Descender -196 | Stem 40", 18, 36, 408, (0.35, 0.35, 0.35)),
+        ("PACK MY BOX WITH FIVE DOZEN LIQUOR JUGS. 12:34 - 56.78%", 24, 36, 466, (0.0, 0.0, 0.0)),
+        ("Pack my box with five dozen liquor jugs; sphinx of black quartz, judge my vow.", 22, 36, 514, (0.0, 0.0, 0.0)),
+        ("The quick brown fox jumps over the lazy dog 1234567890", 16, 36, 560, (0.1, 0.1, 0.1)),
+    ]
+    rgba = render_lines_rgba(cg_font, w, h, items)
+    write_png_rgba(out_path, w, h, rgba)
+
+
+def write_specimen_html(out_path):
+    html = rf"""<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Freexima Font Specimen</title>
+  <style>
+    @font-face {{
+      font-family: 'Freexima';
+      src: url('Freexima.woff') format('woff'),
+           url('Freexima.ttf') format('truetype');
+      font-weight: 250;
+      font-style: normal;
+    }}
+    body {{
+      font-family: 'Freexima', sans-serif;
+      background: #ffffff;
+      color: #111111;
+      margin: 48px auto;
+      max-width: 1080px;
+      padding: 0 24px;
+      line-height: 1.45;
+    }}
+    h1 {{ font-weight: 250; font-size: 48px; margin-bottom: 8px; }}
+    .meta {{ font-size: 16px; color: #666; margin-bottom: 36px; }}
+    .sample-36 {{ font-size: 36px; margin: 24px 0; white-space: nowrap; }}
+    .sample-24 {{ font-size: 24px; margin: 16px 0; }}
+    .sample-18 {{ font-size: 18px; margin: 14px 0; }}
+    .charset {{ font-size: 32px; letter-spacing: 0.04em; margin: 20px 0; }}
+  </style>
+</head>
+<body>
+  <h1>Freexima</h1>
+  <div class="meta">1000 UPM &middot; Cap Height 700 &middot; x-Height 504 &middot; Descender -196 &middot; Weight 250</div>
+  <div class="sample-36">{PANGRAM}</div>
+  <div class="charset">ABCDEFGHIJKLMNOPQRSTUVWXYZ<br/>abcdefghijklmnopqrstuvwxyz<br/>0123456789 !&quot;#$%&amp;&apos;()*+,-./:;&lt;=&gt;?@[\]^_`{{|}}~</div>
+  <div class="sample-24">Pack my box with five dozen liquor jugs. Sphinx of black quartz, judge my vow.</div>
+  <div class="sample-18">0123456789 &mdash; Typography balances geometric clarity with humanist warmth.</div>
+</body>
+</html>
+"""
+    with open(out_path, "w", encoding="utf-8") as f:
+        f.write(html)
+
+
+def main():
+    provider = cg.CGDataProviderCreateWithFilename(TTF_PATH.encode("utf-8"))
+    assert provider, f"CGDataProviderCreateWithFilename failed for {TTF_PATH}"
+    cg_font = cg.CGFontCreateWithDataProvider(provider)
+    assert cg_font, "CGFontCreateWithDataProvider returned NULL (invalid TTF!)"
+
+    ct_font_36 = ct.CTFontCreateWithGraphicsFont(cg_font, 36.0, None, None)
+    assert ct_font_36, "CTFontCreateWithGraphicsFont failed"
+
+    ps_cf = ct.CTFontCopyPostScriptName(ct_font_36)
+    fam_cf = ct.CTFontCopyFamilyName(ct_font_36)
+    ps_name = cfstr_to_py(ps_cf)
+    fam_name = cfstr_to_py(fam_cf)
+    print(f"CoreText loaded font successfully: Family={fam_name!r}, PostScript={ps_name!r}")
+    print(
+        f"CoreText metrics @ 36pt: ascent={ct.CTFontGetAscent(ct_font_36):.2f}, "
+        f"descent={ct.CTFontGetDescent(ct_font_36):.2f}, "
+        f"capHeight={ct.CTFontGetCapHeight(ct_font_36):.2f}, "
+        f"xHeight={ct.CTFontGetXHeight(ct_font_36):.2f}"
+    )
+    cf.CFRelease(ps_cf)
+    cf.CFRelease(fam_cf)
+    cf.CFRelease(ct_font_36)
+
+    has_ref = bool(REF_PNG and os.path.exists(REF_PNG))
+    if has_ref:
+        ref_w, ref_h, ref_rgba = read_png_rgba(REF_PNG)
+    else:
+        ref_w, ref_h = 1024, 54
+
+    # Render 1024x54 pangram (baseline at y=39 from top, start x=12, 36pt)
+    new_rgba = render_lines_rgba(cg_font, ref_w, ref_h, [(PANGRAM, 36.0, 12.0, 39.0, (0.0, 0.0, 0.0))])
+    pangram_path = os.path.join(BASE_DIR, "freexima_pangram.png")
+    write_png_rgba(pangram_path, ref_w, ref_h, new_rgba)
+
+    if has_ref:
+        comp_path = os.path.join(BASE_DIR, "freexima_comparison.png")
+        make_comparison_png(ref_w, ref_h, ref_rgba, new_rgba, comp_path)
+
+    spec_path = os.path.join(BASE_DIR, "freexima_specimen.png")
+    make_specimen_png(cg_font, spec_path)
+
+    html_path = os.path.join(BASE_DIR, "specimen.html")
+    write_specimen_html(html_path)
+
+    if has_ref:
+        ref_m = measure_image(ref_w, ref_h, ref_rgba)
+        print("Reference metrics:", ref_m)
+    new_m = measure_image(ref_w, ref_h, new_rgba)
+    print("Freexima  metrics:", new_m)
+
+    cg.CGFontRelease(cg_font)
+    cg.CGDataProviderRelease(provider)
+
+
+if __name__ == "__main__":
+    main()
